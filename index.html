@@ -1579,289 +1579,938 @@
     }
 
     /* ---------------- GROUP 4: DUNE FUNKO POP VINYL FIGURES (PHOTO 2) ---------------- */
+    function drawFunkoVinylHead(ctx, skinLight, skinMid, skinDark, hasEars = true) {
+      if (hasEars) {
+        [-33.5, 33.5].forEach((ex, idx) => {
+          fillShadedLimb(ctx, ex, -16, 4.2, 6.8, 0, skinLight, skinMid, skinDark);
+          ctx.fillStyle = skinDark;
+          ctx.beginPath();
+          ctx.ellipse(ex + (idx === 0 ? 0.8 : -0.8), -16, 1.8, 3.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Authentic Funko Pop Wide Squircle Matte-Vinyl Head
+      const hg = ctx.createRadialGradient(-12, -28, 4, 0, -16, 48);
+      hg.addColorStop(0, skinLight);
+      hg.addColorStop(0.68, skinMid);
+      hg.addColorStop(1, skinDark);
+      ctx.fillStyle = hg;
+      rr(ctx, -32.5, -41, 65, 47, 18);
+      ctx.fill();
+
+      // Subtle PVC Vinyl Forehead Rim Specular Highlight
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-21, -37.5);
+      ctx.quadraticCurveTo(-8, -39.5, 6, -38);
+      ctx.stroke();
+      ctx.restore();
+
+      // Soft Jaw Ambient Occlusion Outline
+      ctx.strokeStyle = 'rgba(28,18,12,0.32)';
+      ctx.lineWidth = 1.4;
+      rr(ctx, -32.5, -41, 65, 47, 18);
+      ctx.stroke();
+    }
+
+    function drawFunkoEyesAndNose(ctx, skinDark, eyeColor = '#090d16', isIbadBlue = false) {
+      [-15.5, 15.5].forEach((ex) => {
+        // Recessed eye socket rim
+        ctx.fillStyle = 'rgba(0,0,0,0.16)';
+        ctx.beginPath();
+        ctx.arc(ex, -16.5, 6.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isIbadBlue) {
+          const bg = ctx.createRadialGradient(ex - 1.5, -18, 1, ex, -17, 6);
+          bg.addColorStop(0, '#38bdf8');
+          bg.addColorStop(0.55, '#0284c7');
+          bg.addColorStop(1, '#082f49');
+          ctx.fillStyle = bg;
+        } else {
+          ctx.fillStyle = eyeColor;
+        }
+        ctx.beginPath();
+        ctx.arc(ex, -17, 5.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glossy Funko Vinyl Button-Eye Dual Highlights
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex - 2.0, -19.0, 1.85, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath();
+        ctx.arc(ex + 1.8, -14.8, 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Sculpted 3D Funko Triangular Pyramid Nose
+      ctx.fillStyle = 'rgba(255,255,255,0.32)';
+      ctx.beginPath();
+      ctx.moveTo(0, -15.5);
+      ctx.lineTo(-2.8, -10.8);
+      ctx.lineTo(0, -11.5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = skinDark;
+      ctx.beginPath();
+      ctx.moveTo(0, -15.5);
+      ctx.lineTo(2.8, -10.8);
+      ctx.lineTo(-2.8, -10.8);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawStillsuitBody(ctx, armorL, armorM, armorD, cloakCol, bootCol) {
+      // Flowing Desert Cloak / Cape Back
+      if (cloakCol) {
+        ctx.fillStyle = cloakCol;
+        ctx.beginPath();
+        ctx.moveTo(-16, 4);
+        ctx.lineTo(16, 4);
+        ctx.lineTo(24, 49);
+        ctx.lineTo(16, 47);
+        ctx.lineTo(11, 50);
+        ctx.lineTo(-11, 50);
+        ctx.lineTo(-17, 47);
+        ctx.lineTo(-24, 49);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+
+      // Sculpted Desert Boots with Wraps
+      [-8.5, 8.5].forEach((bx, i) => {
+        fillShadedLimb(ctx, bx, 46, 6.2, 8.5, i === 0 ? 0.06 : -0.06, bootCol[0], bootCol[1], bootCol[2]);
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(bx - 5, 44);
+        ctx.lineTo(bx + 5, 44);
+        ctx.moveTo(bx - 5, 47.5);
+        ctx.lineTo(bx + 5, 47.5);
+        ctx.stroke();
+      });
+
+      // Legs / Thigh Stillsuit Panels
+      fillShadedLimb(ctx, -8, 35, 5.5, 8.5, 0.05, armorL, armorM, armorD);
+      fillShadedLimb(ctx, 8, 35, 5.5, 8.5, -0.05, armorL, armorM, armorD);
+
+      // Segmented Stillsuit Torso
+      fillShadedLimb(ctx, 0, 21, 13.5, 15.5, 0, armorL, armorM, armorD);
+
+      // Molded Chest & Abdomen Armor Ribs
+      ctx.fillStyle = armorD;
+      rr(ctx, -8.5, 13, 7.5, 5.5, 1.8);
+      ctx.fill();
+      rr(ctx, 1, 13, 7.5, 5.5, 1.8);
+      ctx.fill();
+      [-1, 3.5, 8].forEach((ry) => {
+        rr(ctx, -6.5, 19 + ry, 13, 2.6, 1);
+        ctx.fill();
+      });
+
+      // Arms & Gloved Hands
+      fillShadedLimb(ctx, -16.5, 20, 5.2, 10.5, 0.28, armorL, armorM, armorD);
+      fillShadedLimb(ctx, 16.5, 20, 5.2, 10.5, -0.28, armorL, armorM, armorD);
+      fillShadedLimb(ctx, -19, 29, 4, 3.8, 0, '#57534e', '#292524', '#0c0a09');
+      fillShadedLimb(ctx, 19, 29, 4, 3.8, 0, '#57534e', '#292524', '#0c0a09');
+
+      // Desert Scarf Collar Wrap & Front Cloak Lapels
+      if (cloakCol) {
+        ctx.fillStyle = cloakCol;
+        ctx.beginPath();
+        ctx.moveTo(-17, 5);
+        ctx.quadraticCurveTo(0, 12, 17, 5);
+        ctx.lineTo(19, 45);
+        ctx.lineTo(11, 44);
+        ctx.lineTo(9, 13);
+        ctx.lineTo(-9, 13);
+        ctx.lineTo(-11, 44);
+        ctx.lineTo(-19, 45);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
     function renderDuneFunko(ctx, id) {
-      // Shadow
-      const sh = ctx.createRadialGradient(0, 56, 3, 0, 56, 35);
-      sh.addColorStop(0, 'rgba(0,0,0,0.42)');
+      // Soft Contact Shadow
+      const sh = ctx.createRadialGradient(0, 55, 3, 0, 55, 36);
+      sh.addColorStop(0, 'rgba(0,0,0,0.44)');
       sh.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = sh;
       ctx.beginPath();
-      ctx.ellipse(0, 56, 31, 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 55, 32, 8, 0, 0, Math.PI * 2);
       ctx.fill();
 
+      // 12) SHAI-HULUD SANDWORM SUPER-SIZED POP
       if (id === 'dune_worm_pop') {
-        // SHAI-HULUD SANDWORM VINYL POP
+        // Swirling Arrakis Sand Dune Base
+        fillShadedLimb(ctx, 0, 47, 30, 9.5, 0, '#fcd34d', '#d97706', '#78350f');
+        fillShadedLimb(ctx, -6, 44, 22, 7, -0.08, '#fde68a', '#f59e0b', '#92400e');
+
+        // Textured Cinnamon Segmented Worm Rings
         for (let i = 4; i >= 0; i--) {
-          fillShadedLimb(ctx, 0, 12 + i * 9, 25 - i * 1.4, 12, 0, '#d97706', '#92400e', '#451a03');
+          fillShadedLimb(ctx, Math.sin(i * 0.5) * 3, 8 + i * 8.5, 25 - i * 1.1, 11.5, 0, '#d97706', '#9a4a17', '#451a03');
         }
-        fillShadedLimb(ctx, 0, -14, 30, 27, 0, '#b45309', '#78350f', '#451a03');
-        ctx.fillStyle = '#1c1917';
+        // Colossal 3-Lobed Open Maw Head
+        fillShadedLimb(ctx, 0, -15, 31, 28, 0, '#c26124', '#853a10', '#3b1604');
+        const mawGrad = ctx.createRadialGradient(0, -15, 2, 0, -15, 21);
+        mawGrad.addColorStop(0, '#ea580c');
+        mawGrad.addColorStop(0.35, '#431407');
+        mawGrad.addColorStop(1, '#1c1917');
+        ctx.fillStyle = mawGrad;
         ctx.beginPath();
-        ctx.arc(0, -14, 18, 0, Math.PI * 2);
+        ctx.arc(0, -15, 20.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#fef3c7';
-        ctx.lineWidth = 1.6;
-        for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+
+        // Radial Crystalline Baleen Teeth
+        for (let i = 0; i < 28; i++) {
+          const a = (i * Math.PI * 2) / 28;
+          ctx.strokeStyle = i % 2 === 0 ? '#fffbeb' : '#fde68a';
+          ctx.lineWidth = i % 2 === 0 ? 1.5 : 1.0;
           ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * 18, -14 + Math.sin(a) * 18);
-          ctx.lineTo(Math.cos(a) * 5, -14 + Math.sin(a) * 5);
+          ctx.moveTo(Math.cos(a) * 20, -15 + Math.sin(a) * 20);
+          ctx.lineTo(Math.cos(a) * 6.5, -15 + Math.sin(a) * 6.5);
           ctx.stroke();
         }
         return;
       }
 
-      const isJessica = id === 'dune_jessica';
-      const isBaron = id === 'dune_harkonnen';
-      const isFeyd = id === 'dune_feyd';
-      const isChase = id === 'dune_paul_chase';
+      const warmSkin = ['#fde5d0', '#ecc19f', '#c28e6b'];
+      const paleSkin = ['#ffffff', '#e5e9f0', '#aeb8c7'];
 
-      const skinCols = isBaron || isFeyd
-        ? ['#f8fafc', '#e2e8f0', '#94a3b8']
-        : ['#fde4cf', '#eec3a3', '#c69472'];
+      // 1) PAUL ATREIDES (Photo 2 Top-Left: Wavy Parted Hair + Stillsuit + Crysknife)
+      if (id === 'dune_paul') {
+        // Back Wavy Chestnut Hair Silhouette (Behind Head!)
+        ctx.fillStyle = '#2d1a10';
+        [
+          [-32, -28, 12, 17, -0.2], [32, -28, 12, 17, 0.2],
+          [-35, -14, 10, 14, 0.25], [35, -14, 10, 14, -0.25],
+          [-22, -41, 17, 10, -0.15], [22, -41, 17, 10, 0.15],
+          [0, -43, 18, 8, 0]
+        ].forEach(([hx, hy, rx, ry, rot]) => {
+          fillShadedLimb(ctx, hx, hy, rx, ry, rot, '#5c3a26', '#3d2417', '#211109');
+        });
 
-      // Compact Funko Vinyl Body & Boots (Photo 2 proportions: ~38% body, 62% wide squircle head)
-      if (isJessica) {
-        // Flowing Golden Bene Gesserit Gown
-        const gg = ctx.createLinearGradient(0, 6, 0, 54);
-        gg.addColorStop(0, '#fde047');
-        gg.addColorStop(1, '#ca8a04');
-        ctx.fillStyle = gg;
+        drawStillsuitBody(ctx, '#64748b', '#475569', '#1e293b', '#6e5849', ['#a68b77', '#7c6352', '#4a3a2e']);
+        // Curved Ivory Crysknife in Right Hand (Viewer's Left)
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(-13, 6);
-        ctx.lineTo(13, 6);
-        ctx.lineTo(23, 53);
-        ctx.lineTo(-23, 53);
+        ctx.moveTo(-18, 29);
+        ctx.quadraticCurveTo(-11, 36, -6, 41);
+        ctx.quadraticCurveTo(-14, 38, -20, 31);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        drawFunkoVinylHead(ctx, warmSkin[0], warmSkin[1], warmSkin[2], false);
+        drawFunkoEyesAndNose(ctx, warmSkin[2]);
+
+        // Sculpted Angled Dark Eyebrows
+        ctx.strokeStyle = '#2b190f';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-23, -24.5);
+        ctx.lineTo(-9.5, -22.5);
+        ctx.moveTo(23, -24.5);
+        ctx.lineTo(9.5, -22.5);
+        ctx.stroke();
+
+        // Front Parted Wavy Hair Locks Framing Forehead & Temples (Exact Photo 2 Sculpt!)
+        ctx.fillStyle = '#3d2417';
+        ctx.beginPath();
+        ctx.moveTo(0, -37);
+        ctx.bezierCurveTo(-12, -37, -22, -31, -30, -20);
+        ctx.bezierCurveTo(-36, -28, -33, -44, -14, -45);
+        ctx.quadraticCurveTo(-4, -45, 0, -37);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(0, -37);
+        ctx.bezierCurveTo(13, -36, 23, -30, 31, -19);
+        ctx.bezierCurveTo(36, -28, 33, -44, 14, -45);
+        ctx.quadraticCurveTo(4, -45, 0, -37);
+        ctx.fill();
+
+        // Loose S-wave Tendrils with Chestnut Highlight Lines
+        ctx.strokeStyle = '#69432d';
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.moveTo(-3, -41);
+        ctx.quadraticCurveTo(-18, -38, -28, -26);
+        ctx.moveTo(3, -41);
+        ctx.quadraticCurveTo(18, -38, 28, -26);
+        ctx.stroke();
+        return;
+      }
+
+      // 2) PAUL ATREIDES CHASE MASK EDITION (Photo 2 Top-Center: Hood + Sage Wrap + Respirator + CHASE Badge)
+      if (id === 'dune_paul_chase') {
+        drawStillsuitBody(ctx, '#64748b', '#475569', '#1e293b', '#6e5849', ['#a68b77', '#7c6352', '#4a3a2e']);
+        // Crysknife
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(-18, 29);
+        ctx.quadraticCurveTo(-11, 36, -6, 41);
+        ctx.quadraticCurveTo(-14, 38, -20, 31);
+        ctx.closePath();
+        ctx.fill();
+
+        // Sculpted Outer Brown Fremen Desert Hood
+        const hoodG = ctx.createLinearGradient(0, -46, 0, 10);
+        hoodG.addColorStop(0, '#7c6454');
+        hoodG.addColorStop(1, '#4a392e');
+        ctx.fillStyle = hoodG;
+        rr(ctx, -37.5, -45, 75, 55, 23);
+        ctx.fill();
+        ctx.strokeStyle = '#2d211a';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        drawFunkoVinylHead(ctx, warmSkin[0], warmSkin[1], warmSkin[2], false);
+
+        // Inner Sage-Grey Forehead Bandana Wrap under Hood!
+        const wrapG = ctx.createLinearGradient(0, -42, 0, -28);
+        wrapG.addColorStop(0, '#9aa195');
+        wrapG.addColorStop(1, '#6f756b');
+        ctx.fillStyle = wrapG;
+        ctx.beginPath();
+        ctx.moveTo(-32, -28);
+        ctx.quadraticCurveTo(0, -34, 32, -28);
+        ctx.lineTo(30, -39);
+        ctx.quadraticCurveTo(0, -43, -30, -39);
+        ctx.closePath();
+        ctx.fill();
+
+        drawFunkoEyesAndNose(ctx, warmSkin[2]);
+
+        // Eyebrows
+        ctx.strokeStyle = '#2b190f';
+        ctx.lineWidth = 3.1;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-23, -24);
+        ctx.lineTo(-9.5, -22);
+        ctx.moveTo(23, -24);
+        ctx.lineTo(9.5, -22);
+        ctx.stroke();
+
+        // Molded Slate-Blue/Grey Fremen Stillsuit Respirator Mask (Exact Photo 2 Top-Center!)
+        const maskG = ctx.createLinearGradient(0, -14, 0, 7);
+        maskG.addColorStop(0, '#64748b');
+        maskG.addColorStop(1, '#334155');
+        ctx.fillStyle = maskG;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-25, -4);
+        ctx.quadraticCurveTo(-12, -8, -4, -14);
+        ctx.quadraticCurveTo(0, -16, 4, -14);
+        ctx.quadraticCurveTo(12, -8, 25, -4);
+        ctx.quadraticCurveTo(22, 6, 0, 7);
+        ctx.quadraticCurveTo(-22, 6, -25, -4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Center Nose Bridge & Cheek Filter Canister Vent Slots
+        ctx.fillStyle = '#475569';
+        rr(ctx, -3.5, -13, 7, 18, 3);
+        ctx.fill();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.6;
+        [-14, -10.5, -7, 7, 10.5, 14].forEach((vx) => {
+          ctx.beginPath();
+          ctx.moveTo(vx, -3.5);
+          ctx.lineTo(vx + (vx < 0 ? -1.5 : 1.5), 3);
+          ctx.stroke();
+        });
+
+        // Official Yellow & Black "LIMITED CHASE EDITION" Round Sticker Badge!
+        ctx.save();
+        ctx.translate(-30, 21);
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 11.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9.2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#090d16';
+        ctx.font = '900 3.6px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('LIMITED', 0, -4.2);
+        ctx.font = '900 5.4px Inter, sans-serif';
+        ctx.fillText('CHASE', 0, 1.5);
+        ctx.font = '900 3.4px Inter, sans-serif';
+        ctx.fillText('EDITION', 0, 6.2);
+        ctx.restore();
+        return;
+      }
+
+      // 3) LADY JESSICA (Photo 2 Top-Right: Yellow-Gold Gown & Intricate Beaded Chain Face Veil)
+      if (id === 'dune_jessica') {
+        // Outer Yellow-Gold Bene Gesserit Hood Back Drape
+        const hoodBack = ctx.createLinearGradient(0, -45, 0, 20);
+        hoodBack.addColorStop(0, '#fde047');
+        hoodBack.addColorStop(0.6, '#eab308');
+        hoodBack.addColorStop(1, '#a16207');
+        ctx.fillStyle = hoodBack;
+        rr(ctx, -37.5, -45, 75, 58, 25);
+        ctx.fill();
+
+        // Long Flowing Pleated Metallic-Gold Gown & Flared Skirt
+        const gownG = ctx.createLinearGradient(-18, 5, 18, 53);
+        gownG.addColorStop(0, '#fef08a');
+        gownG.addColorStop(0.45, '#eab308');
+        gownG.addColorStop(1, '#a16207');
+        ctx.fillStyle = gownG;
+        ctx.beginPath();
+        ctx.moveTo(-12, 5);
+        ctx.lineTo(12, 5);
+        ctx.lineTo(16, 24);
+        ctx.lineTo(25, 53);
+        ctx.lineTo(-25, 53);
+        ctx.lineTo(-16, 24);
         ctx.closePath();
         ctx.fill();
         ctx.strokeStyle = '#854d0e';
-        ctx.lineWidth = 1.3;
+        ctx.lineWidth = 1.2;
         ctx.stroke();
-        // Clasped hands in front
-        fillShadedLimb(ctx, 0, 22, 6, 4.5, 0, skinCols[0], skinCols[1], skinCols[2]);
-      } else {
-        const suitCol = isBaron
-          ? ['#334155', '#1e293b', '#090d16']
-          : id === 'dune_leto' || id === 'dune_sardaukar'
-          ? ['#94a3b8', '#475569', '#1e293b']
-          : ['#78716c', '#44403c', '#1c1917'];
 
-        // Cape / Robe Drape
-        ctx.fillStyle = isBaron ? '#0f172a' : '#57534e';
+        // Pleat Shadow Folds on Skirt
+        ctx.strokeStyle = 'rgba(133,77,14,0.45)';
+        ctx.lineWidth = 1.3;
+        [-11, -5, 0, 5, 11].forEach((px) => {
+          ctx.beginPath();
+          ctx.moveTo(px * 0.45, 23);
+          ctx.lineTo(px * 1.45, 52);
+          ctx.stroke();
+        });
+
+        // Draped Gold Bell Sleeves + Clasped Hands with Beaded Gold Cuffs
+        fillShadedLimb(ctx, -11, 17, 5, 9, -0.35, '#fef08a', '#eab308', '#a16207');
+        fillShadedLimb(ctx, 11, 17, 5, 9, 0.35, '#fef08a', '#eab308', '#a16207');
+        fillShadedLimb(ctx, 0, 22, 5.8, 4.2, 0, warmSkin[0], warmSkin[1], warmSkin[2]);
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-6, 19.5, 12, 4.5);
+
+        drawFunkoVinylHead(ctx, warmSkin[0], warmSkin[1], warmSkin[2], false);
+
+        // Dark Brown Parted Hair Visible Under Top Arch of Gold Hood
+        ctx.fillStyle = '#422819';
         ctx.beginPath();
-        ctx.moveTo(-16, 8);
-        ctx.lineTo(16, 8);
-        ctx.lineTo(22, 48);
-        ctx.lineTo(-22, 48);
+        ctx.moveTo(-31, -28);
+        ctx.quadraticCurveTo(-14, -40, 0, -34);
+        ctx.quadraticCurveTo(14, -40, 31, -28);
+        ctx.lineTo(30, -39);
+        ctx.quadraticCurveTo(0, -44, -30, -39);
         ctx.closePath();
         ctx.fill();
 
-        // Vinyl Boots
-        fillShadedLimb(ctx, -9, 47, 6.5, 8, 0.08, suitCol[0], suitCol[1], suitCol[2]);
-        fillShadedLimb(ctx, 9, 47, 6.5, 8, -0.08, suitCol[0], suitCol[1], suitCol[2]);
-        // Armored Stillsuit Torso
-        fillShadedLimb(ctx, 0, 26, isBaron ? 20 : 14, 17, 0, suitCol[0], suitCol[1], suitCol[2]);
-        // Arms
-        fillShadedLimb(ctx, isBaron ? -23 : -17, 24, 5.5, 10, 0.35, suitCol[0], suitCol[1], suitCol[2]);
-        fillShadedLimb(ctx, isBaron ? 23 : 17, 24, 5.5, 10, -0.35, suitCol[0], suitCol[1], suitCol[2]);
+        drawFunkoEyesAndNose(ctx, warmSkin[2]);
 
-        // Weapons (Crysknife / Dual Swords)
-        if (id === 'dune_paul' || isChase || isFeyd) {
-          ctx.strokeStyle = isFeyd ? '#0f172a' : '#f1f5f9';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(-19, 30);
-          ctx.lineTo(-7, 41);
-          ctx.stroke();
-        } else if (id === 'dune_duncan' || id === 'dune_leto') {
-          ctx.strokeStyle = '#334155';
-          ctx.lineWidth = 3.2;
-          ctx.beginPath();
-          ctx.moveTo(-18, 30);
-          ctx.lineTo(-30, 46);
-          if (id === 'dune_duncan') {
-            ctx.moveTo(18, 30);
-            ctx.lineTo(29, 20);
-          }
-          ctx.stroke();
-        }
-      }
-
-      // Hoods Behind Head (Chase Paul, Jessica, Chani, Reverend Mother)
-      if (isChase || id === 'dune_chani' || id === 'dune_reverend') {
-        const hc = id === 'dune_reverend' ? '#18181b' : '#786657';
-        ctx.fillStyle = hc;
-        rr(ctx, -37, -43, 74, 53, 22);
-        ctx.fill();
-      } else if (isJessica) {
-        ctx.fillStyle = '#fde047';
-        ctx.strokeStyle = '#ca8a04';
-        ctx.lineWidth = 1.6;
-        rr(ctx, -37, -43, 74, 53, 22);
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      // ICONIC FUNKO POP WIDE SQUIRCLE MATTE VINYL HEAD
-      const hg = ctx.createRadialGradient(-10, -24, 5, 0, -15, 44);
-      hg.addColorStop(0, skinCols[0]);
-      hg.addColorStop(0.72, skinCols[1]);
-      hg.addColorStop(1, skinCols[2]);
-      ctx.fillStyle = hg;
-      rr(ctx, -32, -39, 64, 46, 17);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(30,20,12,0.28)';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-
-      // Funko Ears
-      if (!isChase && !isJessica && id !== 'dune_reverend') {
-        fillShadedLimb(ctx, -33, -15, 3.8, 6, 0, skinCols[0], skinCols[1], skinCols[2]);
-        fillShadedLimb(ctx, 33, -15, 3.8, 6, 0, skinCols[0], skinCols[1], skinCols[2]);
-      }
-
-      // Hair / Beard / Helmet Sculpt per Character
-      if (id === 'dune_paul') {
-        // Wavy Dark Brown Paul Atreides Hair Locks (Photo 2 Top-Left!)
-        ctx.fillStyle = '#3f271b';
-        [
-          [-28, -28, 12, 18], [28, -28, 12, 18],
-          [-32, -14, 9, 15], [32, -14, 9, 15],
-          [-16, -39, 16, 10], [16, -39, 16, 10], [0, -40, 14, 8]
-        ].forEach(([hx, hy, rx, ry]) => {
-          ctx.beginPath();
-          ctx.ellipse(hx, hy, rx, ry, 0, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      } else if (id === 'dune_leto' || id === 'dune_stilgar') {
-        // Full Beard & Hair with Grey Streak (Photo 2 Bottom-Left!)
-        ctx.fillStyle = '#332924';
-        ctx.beginPath();
-        ctx.arc(0, -25, 33, Math.PI * 1.04, Math.PI * 1.96);
-        ctx.fill();
-        // Grey hair streak for Duke Leto
-        if (id === 'dune_leto') {
-          ctx.fillStyle = '#94a3b8';
-          ctx.beginPath();
-          ctx.ellipse(9, -37, 11, 5.5, 0.2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        // Full sculpted Funko beard framing lower squircle jaw
-        ctx.fillStyle = '#3b2f2a';
-        rr(ctx, -31, -8, 62, 15, 8);
-        ctx.fill();
-        ctx.fillStyle = skinCols[1];
-        rr(ctx, -10, -3, 20, 5, 2);
-        ctx.fill();
-      } else if (id === 'dune_duncan') {
-        // Short Hair, Stubble Beard & Eyebrow Double Scar (Photo 2 Bottom-Right!)
-        ctx.fillStyle = '#292524';
-        ctx.beginPath();
-        ctx.arc(0, -27, 32, Math.PI * 1.06, Math.PI * 1.94);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(68,64,60,0.45)';
-        rr(ctx, -30, -6, 60, 13, 7);
-        ctx.fill();
-      }
-
-      // Signature Funko Pop Round Button Eyes + Glossy Highlight
-      if (id === 'dune_sardaukar') {
-        ctx.fillStyle = '#0f172a';
-        rr(ctx, -26, -31, 52, 27, 10);
-        ctx.fill();
-      } else {
-        const eyeCol = id === 'dune_chani' ? '#0284c7' : '#090d16';
-        [-15.5, 15.5].forEach((ex) => {
-          ctx.fillStyle = eyeCol;
-          ctx.beginPath();
-          ctx.arc(ex, -16, 5.8, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(ex - 1.8, -18, 1.7, 0, Math.PI * 2);
-          ctx.fill();
-        });
-
-        // Sculpted Eyebrows
-        ctx.strokeStyle = isBaron || isFeyd ? '#cbd5e1' : '#291d16';
-        ctx.lineWidth = 2.8;
-        ctx.lineCap = 'round';
+        // Delicate Eyebrows
+        ctx.strokeStyle = '#4a2e1d';
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.moveTo(-22, -24);
-        ctx.lineTo(-10, -22.5);
+        ctx.lineTo(-10, -23);
         ctx.moveTo(22, -24);
-        ctx.lineTo(10, -22.5);
+        ctx.lineTo(10, -23);
         ctx.stroke();
 
-        // Duncan's Left Eyebrow Scar Notches
-        if (id === 'dune_duncan') {
-          ctx.strokeStyle = skinCols[0];
-          ctx.lineWidth = 1.4;
+        // INTRICATE GOLDEN BEADED CHAIN FACE VEIL (Exact Photo 2 Top-Right Lattice!)
+        const drawBeadChain = (x0, y0, cx1, cy1, x1, y1, steps = 13) => {
+          for (let s = 0; s <= steps; s++) {
+            const t = s / steps;
+            const mt = 1 - t;
+            const bx = mt * mt * x0 + 2 * mt * t * cx1 + t * t * x1;
+            const by = mt * mt * y0 + 2 * mt * t * cy1 + t * t * y1;
+            ctx.fillStyle = '#854d0e';
+            ctx.beginPath();
+            ctx.arc(bx, by + 0.5, 1.35, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = s % 2 === 0 ? '#fef08a' : '#eab308';
+            ctx.beginPath();
+            ctx.arc(bx, by, 1.25, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        };
+
+        // Upper Brow Beaded Circlet & Center Filigree Crown Medallion
+        drawBeadChain(-30, -29, 0, -33, 30, -29, 18);
+        drawBeadChain(-30, -26, 0, -30, 30, -26, 18);
+        ctx.fillStyle = '#eab308';
+        ctx.strokeStyle = '#854d0e';
+        ctx.lineWidth = 1.1;
+        rr(ctx, -4.5, -39, 9, 15, 2.5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        [-35, -32, -29, -26].forEach((by) => {
           ctx.beginPath();
-          ctx.moveTo(16, -26);
-          ctx.lineTo(15, -21);
-          ctx.moveTo(19, -26);
-          ctx.lineTo(18, -21);
+          ctx.arc(-2, by, 1, 0, Math.PI * 2);
+          ctx.arc(2, by, 1, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Draped Gold Pearl Chains Under Eyes & Crisscross Lower Face Lattice
+        [-1, 1].forEach((dir) => {
+          drawBeadChain(dir * 3, -24, dir * 16, -6, dir * 31, -18, 12);
+          drawBeadChain(dir * 2, -17, dir * 16, 1, dir * 31, -11, 12);
+          drawBeadChain(dir * 1, -10, dir * 15, 7, dir * 29, -3, 11);
+          drawBeadChain(0, -22, dir * 12, -2, dir * 22, 5, 10);
+        });
+        drawBeadChain(-22, 3, 0, 9, 22, 3, 14);
+        return;
+      }
+
+      // 4) DUKE LETO ATREIDES (Photo 2 Bottom-Left: Silver-Streak Hair + Full Beard + Grey Battle Armor)
+      if (id === 'dune_leto') {
+        // Light & Dark Grey Segmented Atreides Battle Armor
+        drawStillsuitBody(ctx, '#cbd5e1', '#94a3b8', '#334155', null, ['#64748b', '#334155', '#0f172a']);
+        // Shoulder Pauldrons
+        fillShadedLimb(ctx, -16, 11, 6, 4.2, -0.3, '#e2e8f0', '#94a3b8', '#475569');
+        fillShadedLimb(ctx, 16, 11, 6, 4.2, 0.3, '#e2e8f0', '#94a3b8', '#475569');
+        // Dark Steel Atreides Sword Angled Down Across Right Leg
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-20, 29);
+        ctx.lineTo(-4, 46);
+        ctx.stroke();
+
+        // Back Hair Volume
+        fillShadedLimb(ctx, 0, -26, 35.5, 22, 0, '#473c38', '#2d2522', '#171311');
+
+        drawFunkoVinylHead(ctx, warmSkin[0], warmSkin[1], warmSkin[2], true);
+        drawFunkoEyesAndNose(ctx, warmSkin[2]);
+
+        // Strong Dark Eyebrows
+        ctx.strokeStyle = '#261f1d';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-23, -24.5);
+        ctx.lineTo(-9.5, -22.5);
+        ctx.moveTo(23, -24.5);
+        ctx.lineTo(9.5, -22.5);
+        ctx.stroke();
+
+        // Contoured 3D Full Funko Beard & Arched Mustache (Exact Photo 2 Bottom-Left!)
+        const beardG = ctx.createLinearGradient(0, -11, 0, 8);
+        beardG.addColorStop(0, '#4a3d38');
+        beardG.addColorStop(1, '#261e1b');
+        ctx.fillStyle = beardG;
+        ctx.beginPath();
+        ctx.moveTo(-32.5, -13);
+        ctx.quadraticCurveTo(-28, -2, -19, -4);
+        ctx.quadraticCurveTo(-10, -10, 0, -9);
+        ctx.quadraticCurveTo(10, -10, 19, -4);
+        ctx.quadraticCurveTo(28, -2, 32.5, -13);
+        ctx.lineTo(32, -2);
+        ctx.quadraticCurveTo(30, 7.5, 0, 7.5);
+        ctx.quadraticCurveTo(-30, 7.5, -32, -2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle Lower Lip Opening Under Mustache
+        ctx.fillStyle = warmSkin[2];
+        rr(ctx, -6.5, -4.2, 13, 2.8, 1.4);
+        ctx.fill();
+
+        // Swept-Back Hairline + Prominent Silver-Grey Streak!
+        ctx.fillStyle = '#2d2522';
+        ctx.beginPath();
+        ctx.moveTo(-32.5, -24);
+        ctx.quadraticCurveTo(-18, -36, -6, -34);
+        ctx.quadraticCurveTo(10, -38, 32.5, -24);
+        ctx.quadraticCurveTo(33, -46, 0, -47);
+        ctx.quadraticCurveTo(-33, -46, -32.5, -24);
+        ctx.closePath();
+        ctx.fill();
+
+        // Iconic Silver-Ash Hair Streak on Duke Leto's Left Part (Viewer's Right)
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(-4, -35);
+        ctx.quadraticCurveTo(6, -45, 21, -42);
+        ctx.quadraticCurveTo(13, -35, 3, -34);
+        ctx.closePath();
+        ctx.fill();
+        return;
+      }
+
+      // 5) BARON VLADIMIR HARKONNEN (Photo 2 Bottom-Center: Chalk-White Bald Head + Brow Ridge + Splayed Hands)
+      if (id === 'dune_harkonnen') {
+        // Wide Floor-Length Matte-Black Harkonnen Coat & Heavy Armored Bulk
+        ctx.fillStyle = '#090d16';
+        ctx.beginPath();
+        ctx.moveTo(-21, 5);
+        ctx.lineTo(21, 5);
+        ctx.lineTo(25, 51);
+        ctx.lineTo(-25, 51);
+        ctx.closePath();
+        ctx.fill();
+
+        // Chunky Black Harkonnen Boots
+        fillShadedLimb(ctx, -11, 48, 8.5, 6.5, 0, '#334155', '#1e293b', '#020617');
+        fillShadedLimb(ctx, 11, 48, 8.5, 6.5, 0, '#334155', '#1e293b', '#020617');
+
+        // Wide Sculpted Black Carapace Torso & Suspensor Belly Belt
+        fillShadedLimb(ctx, 0, 25, 21, 20, 0, '#334155', '#18202c', '#090d16');
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.3;
+        rr(ctx, -13, 12, 26, 11, 4);
+        ctx.fill();
+        ctx.stroke();
+        rr(ctx, -10, 25, 20, 9, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Outstretched Black Sleeves + Iconic Splayed Pale Hands with Rings!
+        [-1, 1].forEach((dir) => {
+          fillShadedLimb(ctx, dir * 23, 18, 7.5, 5.2, dir * 0.25, '#334155', '#1e293b', '#090d16');
+          // Pale Palm & 4 Splayed Fingers
+          fillShadedLimb(ctx, dir * 30.5, 16.5, 4.2, 3.5, 0, paleSkin[0], paleSkin[1], paleSkin[2]);
+          ctx.strokeStyle = paleSkin[0];
+          ctx.lineWidth = 1.7;
+          ctx.lineCap = 'round';
+          [-4, -1.5, 1, 3.5].forEach((fy, fIdx) => {
+            ctx.beginPath();
+            ctx.moveTo(dir * 31, 16.5);
+            ctx.lineTo(dir * (35.5 - Math.abs(fIdx - 1.5) * 0.8), 14 + fy);
+            ctx.stroke();
+          });
+          // Golden Harkonnen Signet Ring Detail
+          ctx.fillStyle = '#ca8a04';
+          ctx.beginPath();
+          ctx.arc(dir * 32.5, 15.5, 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Chalk-White Bald Funko Head
+        drawFunkoVinylHead(ctx, paleSkin[0], paleSkin[1], paleSkin[2], true);
+        drawFunkoEyesAndNose(ctx, '#94a3b8');
+
+        // Sculpted 3D Pale Vinyl Frowning Brow Overhangs (No hair eyebrows!)
+        [-1, 1].forEach((dir) => {
+          const browG = ctx.createLinearGradient(0, -28, 0, -20);
+          browG.addColorStop(0, '#ffffff');
+          browG.addColorStop(1, '#cbd5e1');
+          ctx.fillStyle = browG;
+          ctx.beginPath();
+          ctx.moveTo(dir * 6, -22);
+          ctx.quadraticCurveTo(dir * 16, -28, dir * 24, -23.5);
+          ctx.quadraticCurveTo(dir * 15, -20.5, dir * 6, -20.5);
+          ctx.closePath();
+          ctx.fill();
+        });
+        return;
+      }
+
+      // 6) DUNCAN IDAHO (Photo 2 Bottom-Right: Dual Black Katanas + Stubble + Left Eyebrow Scar)
+      if (id === 'dune_duncan') {
+        drawStillsuitBody(ctx, '#64748b', '#475569', '#1e293b', null, ['#a68b77', '#7c6352', '#4a3a2e']);
+        // Asymmetric Brown Shoulder Cape
+        ctx.fillStyle = '#5c473a';
+        ctx.beginPath();
+        ctx.moveTo(-16, 6);
+        ctx.quadraticCurveTo(0, 14, 18, 6);
+        ctx.lineTo(22, 23);
+        ctx.lineTo(11, 20);
+        ctx.lineTo(-14, 14);
+        ctx.closePath();
+        ctx.fill();
+
+        // Dual Black Katana Blades (Long right-hand blade + Left off-hand blade!)
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-18, 28);
+        ctx.lineTo(-35, 48);
+        ctx.moveTo(16, 29);
+        ctx.lineTo(28, 17);
+        ctx.stroke();
+
+        // Combed-Back Charcoal Hair Volume
+        fillShadedLimb(ctx, 0, -27, 34.5, 20, 0, '#3f3a37', '#262321', '#141210');
+
+        drawFunkoVinylHead(ctx, warmSkin[0], warmSkin[1], warmSkin[2], true);
+
+        // 5-O'Clock Shadow Stubble Beard & Mustache along Jawline
+        ctx.fillStyle = 'rgba(72, 62, 56, 0.42)';
+        ctx.beginPath();
+        ctx.moveTo(-32, -12);
+        ctx.quadraticCurveTo(-26, -3, -17, -4);
+        ctx.quadraticCurveTo(-9, -9, 0, -8);
+        ctx.quadraticCurveTo(9, -9, 17, -4);
+        ctx.quadraticCurveTo(26, -3, 32, -12);
+        ctx.lineTo(31.5, -2);
+        ctx.quadraticCurveTo(29, 6, 0, 6);
+        ctx.quadraticCurveTo(-29, 6, -31.5, -2);
+        ctx.closePath();
+        ctx.fill();
+
+        drawFunkoEyesAndNose(ctx, warmSkin[2]);
+
+        // Short Swept-Back Hairline with Subtle Widow's Peak
+        ctx.fillStyle = '#292524';
+        ctx.beginPath();
+        ctx.moveTo(-32.5, -24);
+        ctx.quadraticCurveTo(-16, -37, -3, -35);
+        ctx.lineTo(0, -33);
+        ctx.lineTo(3, -35);
+        ctx.quadraticCurveTo(16, -37, 32.5, -24);
+        ctx.quadraticCurveTo(32, -45, 0, -45.5);
+        ctx.quadraticCurveTo(-32, -45, -32.5, -24);
+        ctx.closePath();
+        ctx.fill();
+
+        // Eyebrows + Iconic Diagonal Scar Slit Across Left Eyebrow (Viewer's Right!)
+        ctx.strokeStyle = '#29221e';
+        ctx.lineWidth = 3.1;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-23, -24.5);
+        ctx.lineTo(-9.5, -22.5);
+        ctx.moveTo(23, -24.5);
+        ctx.lineTo(9.5, -22.5);
+        ctx.stroke();
+
+        // Clean Skin-Toned Scar Gap + Pinkish Scar Line on Viewer's Right Eyebrow
+        ctx.strokeStyle = warmSkin[0];
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.moveTo(18.5, -26.5);
+        ctx.lineTo(16.2, -20.5);
+        ctx.stroke();
+        ctx.strokeStyle = '#b97a63';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(18.5, -26.5);
+        ctx.lineTo(16.2, -20.5);
+        ctx.stroke();
+        return;
+      }
+
+      // 7) CHANI (Curly Dark Hair + Desert Scarf + Luminous Spice-Blue Eyes of Ibad)
+      if (id === 'dune_chani') {
+        // Wavy Chestnut Locks Behind Head
+        [-31, 31].forEach((cx, i) => {
+          fillShadedLimb(ctx, cx, -20, 10, 18, i === 0 ? 0.15 : -0.15, '#593724', '#382013', '#1f1008');
+        });
+        drawStillsuitBody(ctx, '#64748b', '#475569', '#1e293b', '#856a58', ['#a68b77', '#7c6352', '#4a3a2e']);
+        // Wrapped Desert Scarf Collar
+        fillShadedLimb(ctx, 0, 7, 17, 5.5, 0, '#9c7e69', '#785d4b', '#4e3b2f');
+
+        drawFunkoVinylHead(ctx, '#f7d5b9', '#e2b08b', '#b57f5a', false);
+        drawFunkoEyesAndNose(ctx, '#b57f5a', '#0284c7', true);
+
+        // Chani's Curly Hair Tendrils & Arched Brows
+        ctx.strokeStyle = '#2d190e';
+        ctx.lineWidth = 2.7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-22, -24.5);
+        ctx.lineTo(-10, -23);
+        ctx.moveTo(22, -24.5);
+        ctx.lineTo(10, -23);
+        ctx.stroke();
+
+        ctx.fillStyle = '#382013';
+        ctx.beginPath();
+        ctx.moveTo(0, -37);
+        ctx.bezierCurveTo(-15, -36, -26, -29, -31, -14);
+        ctx.bezierCurveTo(-36, -28, -32, -45, 0, -45);
+        ctx.bezierCurveTo(32, -45, 36, -28, 31, -14);
+        ctx.bezierCurveTo(26, -29, 15, -36, 0, -37);
+        ctx.fill();
+        return;
+      }
+
+      // 8) STILGAR (Desert Hood + Full Beard + Ibad Blue Eyes + Fremen Nasal Catchtube!)
+      if (id === 'dune_stilgar') {
+        drawStillsuitBody(ctx, '#57534e', '#44403c', '#1c1917', '#6e5a4b', ['#8c7361', '#634f40', '#3b2e25']);
+        ctx.fillStyle = '#6e5a4b';
+        rr(ctx, -37, -45, 74, 55, 23);
+        ctx.fill();
+
+        drawFunkoVinylHead(ctx, '#f5d0b4', '#dcab87', '#ad7956', false);
+        drawFunkoEyesAndNose(ctx, '#ad7956', '#0284c7', true);
+
+        // Full Weathered Dark Beard
+        ctx.fillStyle = '#29221e';
+        ctx.beginPath();
+        ctx.moveTo(-32, -12);
+        ctx.quadraticCurveTo(-24, -3, -16, -5);
+        ctx.quadraticCurveTo(0, -11, 16, -5);
+        ctx.quadraticCurveTo(24, -3, 32, -12);
+        ctx.lineTo(31, -1);
+        ctx.quadraticCurveTo(28, 7, 0, 7);
+        ctx.quadraticCurveTo(-28, 7, -31, -1);
+        ctx.closePath();
+        ctx.fill();
+
+        // Signature Black Fremen Nasal Moisture Catchtube!
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.moveTo(2.2, -10.5);
+        ctx.quadraticCurveTo(15, -7, 19, 6);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#29221e';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(-23, -24.5);
+        ctx.lineTo(-9.5, -22.5);
+        ctx.moveTo(23, -24.5);
+        ctx.lineTo(9.5, -22.5);
+        ctx.stroke();
+        return;
+      }
+
+      // 9) FEYD-RAUTHA HARKONNEN (Monochrome Arena Chalk-White Skin + Twin Black Harkonnen Blades)
+      if (id === 'dune_feyd') {
+        drawStillsuitBody(ctx, '#334155', '#1e293b', '#090d16', null, ['#334155', '#1e293b', '#020617']);
+        // Twin Black Harkonnen Arena Blades
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-19, 28);
+        ctx.lineTo(-32, 43);
+        ctx.moveTo(19, 28);
+        ctx.lineTo(30, 41);
+        ctx.stroke();
+
+        drawFunkoVinylHead(ctx, paleSkin[0], paleSkin[1], paleSkin[2], true);
+        drawFunkoEyesAndNose(ctx, '#94a3b8');
+
+        // Sculpted Pale Brow Ridge (Hairless Harkonnen Gladiator Look)
+        [-1, 1].forEach((dir) => {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath();
+          ctx.moveTo(dir * 6, -22);
+          ctx.quadraticCurveTo(dir * 16, -27, dir * 24, -24);
+          ctx.quadraticCurveTo(dir * 15, -21, dir * 6, -20.5);
+          ctx.closePath();
+          ctx.fill();
+        });
+        return;
+      }
+
+      // 10) SARDAUKAR TROOPER (Imperial White-Grey Space Helmet + Dark Obsidian Visor)
+      if (id === 'dune_sardaukar') {
+        drawStillsuitBody(ctx, '#e2e8f0', '#94a3b8', '#475569', null, ['#94a3b8', '#475569', '#1e293b']);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-19, 28);
+        ctx.lineTo(-33, 45);
+        ctx.stroke();
+
+        // Molded Imperial White-Grey Squircle Helmet
+        drawFunkoVinylHead(ctx, '#f8fafc', '#cbd5e1', '#64748b', false);
+        // Dark Reflective Obsidian Visor Plate
+        const visG = ctx.createLinearGradient(-22, -34, 22, -4);
+        visG.addColorStop(0, '#334155');
+        visG.addColorStop(0.35, '#0f172a');
+        visG.addColorStop(1, '#020617');
+        ctx.fillStyle = visG;
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.8;
+        rr(ctx, -26, -34, 52, 30, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        // Visor Glass Reflection Streak & Chin Breather Grille
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-18, -29);
+        ctx.lineTo(-4, -29);
+        ctx.stroke();
+        ctx.fillStyle = '#334155';
+        rr(ctx, -8, -2, 16, 5, 2);
+        ctx.fill();
+        return;
+      }
+
+      // 11) REVEREND MOTHER MOHIAM (Tall Black Pillbox Toque + Black Mesh Veil + Gom Jabbar Box)
+      if (id === 'dune_reverend') {
+        // Black Velvet Bene Gesserit Gown
+        ctx.fillStyle = '#090d16';
+        ctx.beginPath();
+        ctx.moveTo(-13, 5);
+        ctx.lineTo(13, 5);
+        ctx.lineTo(24, 52);
+        ctx.lineTo(-24, 52);
+        ctx.closePath();
+        ctx.fill();
+
+        // Holding the Ornate Green-Gold Gom Jabbar Pain Box!
+        ctx.fillStyle = '#14532d';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 1.5;
+        rr(ctx, -7, 17, 14, 12, 2);
+        ctx.fill();
+        ctx.stroke();
+        fillShadedLimb(ctx, -9, 23, 3.8, 3.2, 0, paleSkin[0], paleSkin[1], paleSkin[2]);
+        fillShadedLimb(ctx, 9, 23, 3.8, 3.2, 0, paleSkin[0], paleSkin[1], paleSkin[2]);
+
+        // Tall Pillbox Toque & Draped Veil Back
+        ctx.fillStyle = '#111827';
+        rr(ctx, -35, -54, 70, 62, 16);
+        ctx.fill();
+
+        drawFunkoVinylHead(ctx, '#f8e6d8', '#dfc5b2', '#b3947e', false);
+        drawFunkoEyesAndNose(ctx, '#b3947e');
+
+        // Black Pillbox Crown Cap
+        ctx.fillStyle = '#090d16';
+        rr(ctx, -33, -53, 66, 20, 8);
+        ctx.fill();
+
+        // Translucent Criss-Cross Black Tulle Mesh Veil Over Face!
+        ctx.save();
+        rr(ctx, -32.5, -35, 65, 42, 16);
+        ctx.clip();
+        ctx.fillStyle = 'rgba(9, 13, 22, 0.24)';
+        ctx.fillRect(-34, -36, 68, 45);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.42)';
+        ctx.lineWidth = 0.85;
+        for (let d = -70; d <= 70; d += 5.5) {
+          ctx.beginPath();
+          ctx.moveTo(d, -36);
+          ctx.lineTo(d + 42, 10);
+          ctx.moveTo(d + 42, -36);
+          ctx.lineTo(d, 10);
           ctx.stroke();
         }
-
-        // Tiny Sculpted Funko Triangle Nose
-        ctx.fillStyle = skinCols[2];
-        ctx.beginPath();
-        ctx.moveTo(0, -14);
-        ctx.lineTo(-2.6, -10);
-        ctx.lineTo(2.6, -10);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      // Fremen Respirator Mask + CHASE Badge (Photo 2 Top-Center!)
-      if (isChase) {
-        ctx.fillStyle = '#57534e';
-        ctx.strokeStyle = '#292524';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(-18, -4);
-        ctx.quadraticCurveTo(0, -15, 18, -4);
-        ctx.quadraticCurveTo(16, 7, 0, 7);
-        ctx.quadraticCurveTo(-16, 7, -18, -4);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#38bdf8';
-        [-8, 8].forEach((vx) => {
-          ctx.fillRect(vx - 2.5, -3, 5, 6);
-        });
-        // Yellow Round LIMITED CHASE Sticker
-        ctx.fillStyle = '#facc15';
-        ctx.strokeStyle = '#090d16';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.arc(-28, 17, 10.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#090d16';
-        ctx.font = '900 5.5px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('CHASE', -28, 19);
-      }
-
-      // Lady Jessica's Intricate Gold Beaded Chain Face Veil (Photo 2 Top-Right!)
-      if (isJessica) {
-        ctx.fillStyle = '#eab308';
-        rr(ctx, -28, -36, 56, 6, 3);
-        ctx.fill();
-        rr(ctx, -4, -36, 8, 19, 2);
-        ctx.fill();
-        ctx.strokeStyle = '#ca8a04';
-        ctx.lineWidth = 1.4;
-        ctx.setLineDash([2, 1.6]);
-        [-6, -1, 4].forEach((vy) => {
-          ctx.beginPath();
-          ctx.moveTo(-29, -30);
-          ctx.quadraticCurveTo(0, vy + 11, 29, -30);
-          ctx.stroke();
-        });
-        ctx.setLineDash([]);
+        ctx.restore();
       }
     }
 
@@ -1890,7 +2539,7 @@
       return off;
     }
 
-    function drawClothTag(ctx, x, y, angle, color, hooked = false) {
+    function drawClothTag(ctx, x, y, angle, color, hooked = false, isVinyl = false) {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle);
@@ -1901,19 +2550,26 @@
       ctx.quadraticCurveTo(6, -7, 11, -8);
       ctx.stroke();
 
-      ctx.fillStyle = color || '#ef4444';
-      ctx.strokeStyle = hooked ? '#fde047' : '#ffffff';
+      ctx.fillStyle = isVinyl ? '#1e293b' : (color || '#ef4444');
+      ctx.strokeStyle = hooked ? '#fde047' : (isVinyl ? '#fcd34d' : '#ffffff');
       ctx.lineWidth = hooked ? 2.2 : 1.2;
-      rr(ctx, 8, -14, 17, 11, 2.5);
+      rr(ctx, 8, -14, isVinyl ? 19 : 17, 11, 2.5);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(14, -11.5, 8.5, 6);
-      ctx.fillStyle = '#0f172a';
-      [15.2, 17, 18.6, 20.4].forEach((bx, idx) => {
-        ctx.fillRect(bx, -10.8, idx % 2 === 0 ? 1 : 0.65, 4.5);
-      });
+      if (isVinyl) {
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 5.5px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('POP!', 17.5, -6.5);
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(14, -11.5, 8.5, 6);
+        ctx.fillStyle = '#0f172a';
+        [15.2, 17, 18.6, 20.4].forEach((bx, idx) => {
+          ctx.fillRect(bx, -10.8, idx % 2 === 0 ? 1 : 0.65, 4.5);
+        });
+      }
       ctx.restore();
     }
 
@@ -2496,6 +3152,43 @@
         ctx.fillRect(x, 0, 28, WORLD_H);
       }
 
+      // Arrakis Desert Dunes & Floating Golden Spice Melange Atmosphere for Dune Machine
+      if (currentMachineId === 'dune') {
+        ctx.save();
+        // Twin Moons of Arrakis
+        ctx.fillStyle = 'rgba(254, 243, 199, 0.35)';
+        ctx.beginPath();
+        ctx.arc(650, 92, 26, 0, Math.PI * 2);
+        ctx.arc(595, 124, 13, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sweeping Desert Sand Dunes Silhouette
+        const duneG1 = ctx.createLinearGradient(0, 270, 0, FLOOR_Y);
+        duneG1.addColorStop(0, 'rgba(217, 119, 6, 0.45)');
+        duneG1.addColorStop(1, 'rgba(120, 53, 15, 0.7)');
+        ctx.fillStyle = duneG1;
+        ctx.beginPath();
+        ctx.moveTo(0, 355);
+        ctx.quadraticCurveTo(220, 285, 470, 345);
+        ctx.quadraticCurveTo(640, 385, WORLD_W, 315);
+        ctx.lineTo(WORLD_W, FLOOR_Y);
+        ctx.lineTo(0, FLOOR_Y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Shimmering Spice Melange Dust Motes
+        const tNow = performance.now() * 0.0012;
+        for (let sp = 0; sp < 22; sp++) {
+          const sx = ((sp * 97 + tNow * 28) % (WORLD_W - 100)) + 50;
+          const sy = 90 + ((sp * 61) % 290) + Math.sin(tNow + sp) * 8;
+          ctx.fillStyle = sp % 3 === 0 ? 'rgba(254, 240, 138, 0.65)' : 'rgba(251, 146, 60, 0.45)';
+          ctx.beginPath();
+          ctx.arc(sx, sy, sp % 3 === 0 ? 2.1 : 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
       // 3D Inner Perspective Room Lines
       ctx.strokeStyle = 'rgba(15,23,42,0.16)';
       ctx.lineWidth = 2;
@@ -2569,7 +3262,7 @@
         const sqY = 1 - d.squish * 0.85;
         drawDollEntity(ctx, d.id, d.radius, sqX, sqY);
         const hooked = claw.grabbedDoll === d && claw.tagHooked;
-        drawClothTag(ctx, 16, -9, d.tagAngle, d.tagColor, hooked);
+        drawClothTag(ctx, 16, -9, d.tagAngle, d.tagColor, hooked, Boolean(d.isVinyl));
         ctx.restore();
       }
 
