@@ -1,0 +1,2573 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>리얼 인형뽑기 집게 물리학 시뮬레이터</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@700;800&family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+    body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #070b12 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .arcade-btn {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+    .arcade-btn:active {
+      transform: translateY(3px) scale(0.97);
+    }
+    .glass-sheen {
+      background: linear-gradient(
+        118deg,
+        rgba(255,255,255,0.16) 0%,
+        rgba(255,255,255,0.03) 20%,
+        rgba(255,255,255,0) 38%,
+        rgba(255,255,255,0.07) 50%,
+        rgba(255,255,255,0) 66%,
+        rgba(255,255,255,0.04) 88%
+      );
+      pointer-events: none;
+    }
+    .marquee-glow {
+      text-shadow: 0 0 14px rgba(255,255,255,0.7), 0 2px 4px rgba(0,0,0,0.5);
+    }
+    .led-digits {
+      font-family: 'JetBrains Mono', monospace;
+      text-shadow: 0 0 10px rgba(239, 68, 68, 0.85);
+    }
+    .led-cyan {
+      font-family: 'JetBrains Mono', monospace;
+      text-shadow: 0 0 9px rgba(56, 189, 248, 0.8);
+    }
+    .joystick-stick {
+      transition: transform 0.09s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: bottom center;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15,23,42,0.4); border-radius: 99px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.45); border-radius: 99px; }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-start py-3.5 px-2 sm:px-4">
+
+  <!-- Top Header & Machine Selector Tabs -->
+  <header class="w-full max-w-4xl flex flex-col gap-2.5 mb-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/85 border border-slate-700/75 rounded-2xl px-4 py-2.5 backdrop-blur-md shadow-xl">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl">🕹️</span>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">리얼 인형뽑기 집게 물리학</h1>
+          <p class="text-[11px] sm:text-xs text-slate-400">2단 전압 솔레노이드 · 아크릴 칸막이 & 적외선 센서 · 2단 칼타이밍 & 태그 걸기</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnModeToggle" class="arcade-btn px-3 py-1.5 rounded-xl text-xs font-bold border bg-emerald-600/20 border-emerald-400/60 text-emerald-300 hover:bg-emerald-600/30">
+          🎯 실력/물리 모드
+        </button>
+        <button id="btnSoundToggle" class="arcade-btn px-3 py-1.5 rounded-xl text-xs font-bold border bg-slate-800 border-slate-600 text-slate-200 hover:bg-slate-700">
+          🔊 효과음 ON
+        </button>
+        <button id="btnOpenDex" class="arcade-btn px-3 py-1.5 rounded-xl text-xs font-bold border bg-amber-500/20 border-amber-400/60 text-amber-300 hover:bg-amber-500/30">
+          📖 도감 <span id="dexCountBadge" class="ml-1 px-1.5 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[10px]">0/48</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Physical Coin Slot & Spend Telemetry Bar -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-900/90 border border-slate-700/80 rounded-2xl px-4 py-2.5 shadow-lg">
+      <div class="flex items-center justify-between sm:justify-start gap-3">
+        <button id="btnInsertCoin" class="arcade-btn relative flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-b from-amber-300 via-yellow-500 to-amber-600 border-2 border-yellow-100 text-slate-950 font-black text-xs shadow-[0_3px_0_#78350f] overflow-hidden">
+          <span id="coinSlotLed" class="w-2.5 h-2.5 rounded-full bg-emerald-900 ring-2 ring-emerald-300 animate-pulse"></span>
+          <span>🪙 1,000원 투입 (2판)</span>
+        </button>
+        <div class="text-xs">
+          <div class="text-slate-400 text-[10px]">남은 판수</div>
+          <div class="font-black text-sm text-emerald-300"><span id="creditsDisplay">2</span>판</div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between sm:justify-center gap-4 border-y sm:border-y-0 sm:border-x border-slate-700/70 py-1.5 sm:py-0">
+        <div class="text-center">
+          <div class="text-slate-400 text-[10px]">총 지출 금액</div>
+          <div id="totalSpentDisplay" class="font-black text-sm sm:text-base text-rose-300">0원</div>
+        </div>
+        <div class="text-center">
+          <div class="text-slate-400 text-[10px]">요금제</div>
+          <div class="font-bold text-xs text-amber-200">1,000원 = 2판</div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between sm:justify-end gap-2">
+        <button id="btnSkillSnag" class="arcade-btn flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-gradient-to-b from-cyan-500 to-blue-700 border-2 border-cyan-200 text-white font-black text-xs shadow-[0_3px_0_#1e3a8a] disabled:opacity-45">
+          ⚡ 태그스킬 <span id="skillCooldownLabel" class="ml-1 text-[10px] text-cyan-100">READY</span>
+        </button>
+        <button id="btnShakeNudge" class="arcade-btn relative px-3 py-2 rounded-xl bg-gradient-to-b from-fuchsia-500 to-purple-700 border-2 border-fuchsia-200 text-white font-black text-xs shadow-[0_3px_0_#4c1d95]">
+          🫨 흔들기 <span id="tiltWarnMini" class="text-[10px] text-fuchsia-100">0%</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4 Machine Tabs -->
+    <nav id="machineTabs" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></nav>
+  </header>
+
+  <!-- Main Arcade Cabinet -->
+  <main class="w-full max-w-4xl">
+    <div id="cabinetShell" class="relative rounded-3xl p-2.5 sm:p-4 border-4 shadow-2xl transition-all duration-300">
+      <!-- Marquee Sign + Live Arcade Telemetry -->
+      <div id="marqueeBox" class="rounded-2xl border-2 px-4 py-2 mb-2.5 flex flex-col sm:flex-row items-center justify-between gap-2 shadow-inner">
+        <div class="text-center sm:text-left">
+          <div id="marqueeTitle" class="text-lg sm:text-xl font-black tracking-wider marquee-glow">HELLO KITTY & SANRIO</div>
+          <div id="marqueeSub" class="text-[11px] sm:text-xs font-semibold opacity-95">💗 극세사 봉제인형 12종 · 리본 & 태그 걸기 추천!</div>
+        </div>
+
+        <!-- Hardware LED Displays (7-Segment Timer + Solenoid Voltage + Score) -->
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <!-- 7-Segment Play Timer -->
+          <div class="bg-slate-950/90 border border-red-500/50 rounded-xl px-2.5 py-1 flex items-center gap-1.5 shadow-inner">
+            <span class="text-[10px] font-bold text-slate-400">TIME</span>
+            <span id="timerLedDisplay" class="led-digits text-sm sm:text-base font-extrabold text-red-400 tracking-wider">30.0</span>
+          </div>
+
+          <!-- Solenoid Voltage / Grip Meter -->
+          <div class="bg-slate-950/90 border border-sky-400/40 rounded-xl px-2.5 py-1 flex items-center gap-2 shadow-inner min-w-[132px]">
+            <div class="flex flex-col">
+              <div class="flex items-center justify-between gap-1 text-[9px] text-slate-400 font-bold">
+                <span id="voltageStageLabel">SOLENOID 대기</span>
+                <span id="voltageValueText" class="led-cyan text-sky-300">0.0V</span>
+              </div>
+              <div class="w-24 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-0.5">
+                <div id="voltageBarFill" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-300 transition-all duration-100" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tries & Wins -->
+          <div class="flex items-center gap-2 text-xs font-bold bg-black/45 px-3 py-1.5 rounded-xl border border-white/20">
+            <span>시도: <strong id="triesDisplay" class="text-yellow-300">0</strong></span>
+            <span class="opacity-40">|</span>
+            <span>획득: <strong id="winsDisplay" class="text-emerald-300">0</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canvas Viewport -->
+      <div class="relative w-full aspect-[4/3] sm:aspect-[16/10] rounded-2xl overflow-hidden border-4 border-slate-900/95 bg-slate-950 shadow-2xl">
+        <canvas id="gameCanvas" class="w-full h-full block"></canvas>
+        <!-- Realistic Curved Tempered Glass Reflection Overlay -->
+        <div class="glass-sheen absolute inset-0 rounded-xl"></div>
+
+        <!-- TILT Alarm Overlay -->
+        <div id="tiltAlarmOverlay" class="hidden absolute inset-0 bg-red-950/65 backdrop-blur-[2px] flex-col items-center justify-center z-20 pointer-events-none">
+          <div class="px-6 py-3 rounded-2xl bg-slate-950/95 border-2 border-red-500 text-center shadow-2xl animate-bounce">
+            <div class="text-2xl font-black text-red-400 tracking-widest">🚨 TILT 경고! 🚨</div>
+            <div class="text-xs text-red-200 font-semibold mt-1">충격 감지 센서 작동 · 잠시 조작이 잠깁니다</div>
+          </div>
+        </div>
+
+        <!-- Live Status Toast -->
+        <div id="statusToast" class="absolute top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-slate-950/85 border border-white/25 text-xs sm:text-sm font-bold text-white shadow-lg pointer-events-none opacity-0 transition-opacity duration-300 whitespace-nowrap z-10">
+          준비 완료!
+        </div>
+      </div>
+
+      <!-- Arcade Control Deck (3D Joystick + Illuminated Pushbuttons) -->
+      <div class="mt-3 bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 border-2 border-slate-700/90 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-xl">
+        <!-- Direction Controls + Visual 3D Ball-Top Joystick -->
+        <div class="flex items-center gap-2.5">
+          <button id="btnLeft" class="arcade-btn w-13 h-12 px-3.5 sm:w-14 sm:h-12 rounded-xl bg-gradient-to-b from-slate-600 to-slate-800 border-2 border-slate-400 text-white text-lg font-black shadow-[0_4px_0_#0f172a] flex items-center justify-center">
+            ◀
+          </button>
+
+          <!-- Visual Ball-Top Arcade Joystick -->
+          <div class="relative w-12 h-12 rounded-full bg-slate-950 border-2 border-slate-700 shadow-inner flex items-center justify-center">
+            <div class="w-7 h-7 rounded-full bg-slate-800 border border-slate-600"></div>
+            <div id="visualJoystick" class="joystick-stick absolute bottom-3 w-2 h-6 bg-gradient-to-r from-slate-400 via-white to-slate-400 rounded-full flex flex-col items-center">
+              <div class=" -mt-3.5 w-6 h-6 rounded-full bg-gradient-to-br from-rose-400 via-red-600 to-rose-900 border border-rose-200/70 shadow-[0_2px_6px_rgba(244,63,94,0.65)]"></div>
+            </div>
+          </div>
+
+          <button id="btnRight" class="arcade-btn w-13 h-12 px-3.5 sm:w-14 sm:h-12 rounded-xl bg-gradient-to-b from-slate-600 to-slate-800 border-2 border-slate-400 text-white text-lg font-black shadow-[0_4px_0_#0f172a] flex items-center justify-center">
+            ▶
+          </button>
+        </div>
+
+        <!-- Pro Arcade Technique Hint -->
+        <div class="hidden md:flex flex-col items-center text-center text-xs text-slate-300">
+          <div>
+            <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600">←</kbd>
+            <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600">→</kbd> 반동 스윙 ·
+            <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600">Space ×2</kbd> 2단 칼타이밍 집기 ·
+            <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600">Q</kbd> 태그스킬
+          </div>
+          <div id="modeHintText" class="text-[11px] text-emerald-300 font-semibold mt-0.5">
+            하강 중 인형 닿기 직전 버튼 한 번 더! → ⚡2단 칼타이밍 악력 증폭 & 아크릴 칸막이 넘기기 가능!
+          </div>
+        </div>
+
+        <!-- Drop / 2nd-Tap Snap & Refill Buttons -->
+        <div class="flex items-center gap-2 ml-auto sm:ml-0">
+          <button id="btnRefill" class="arcade-btn px-3 h-12 rounded-xl bg-slate-800 border-2 border-slate-600 text-slate-200 text-xs font-bold hover:bg-slate-700 shadow-[0_4px_0_#0f172a]">
+            🔄 인형 리필
+          </button>
+          <button id="btnDrop" class="arcade-btn px-5 sm:px-6 h-12 rounded-xl bg-gradient-to-b from-rose-500 to-red-700 border-2 border-rose-300 text-white text-sm sm:text-base font-black shadow-[0_4px_0_#7f1d1d] tracking-wide">
+            ⬇ 집게 뽑기
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Win Prize Popup Modal -->
+  <div id="winModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border-2 border-amber-400 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+      <div id="winHeaderTag" class="text-xs font-bold tracking-widest text-amber-300 uppercase mb-1">🎉 적외선 배출 센서 감지! 뽑기 성공!</div>
+      <h2 id="winDollName" class="text-xl font-black text-white mb-2">클래식 헬로키티</h2>
+      <div class="mx-auto w-32 h-32 rounded-2xl bg-slate-800/90 border border-slate-600 flex items-center justify-center mb-3 shadow-inner">
+        <canvas id="winPreviewCanvas" width="128" height="128"></canvas>
+      </div>
+      <p id="winDollDesc" class="text-xs text-slate-300 mb-3"></p>
+      <div id="winNewBadge" class="hidden inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-xs font-bold mb-4">
+        ✨ 도감에 새로 등록됨!
+      </div>
+      <button id="btnCloseWin" class="arcade-btn w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-sm">
+        계속 뽑기
+      </button>
+    </div>
+  </div>
+
+  <!-- Collection Dex Modal -->
+  <div id="dexModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border-2 border-slate-600 rounded-3xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-700 bg-slate-800/80">
+        <div>
+          <h2 class="text-lg font-black text-white">📖 내 인형 도감</h2>
+          <p class="text-xs text-slate-400">총 4대 기계 · 48종의 한정판 인형을 모두 모아보세요!</p>
+        </div>
+        <button id="btnCloseDex" class="arcade-btn px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">
+          닫기 ✕
+        </button>
+      </div>
+      <div id="dexContent" class="p-4 overflow-y-auto custom-scroll space-y-5"></div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. REALISTIC ARCADE SOUND SYNTHESIZER (Web Audio API - Zero External Assets)
+     *************************************************************************/
+    const SoundFX = {
+      ctx: null,
+      enabled: true,
+      lastMotorTick: 0,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      playTone(freq, type, duration, vol = 0.08, endFreq = null) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+        }
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      },
+      coin() {
+        this.playTone(987, 'sine', 0.08, 0.09);
+        setTimeout(() => this.playTone(1318, 'sine', 0.2, 0.09), 65);
+      },
+      coinInsert() {
+        this.playTone(1568, 'sine', 0.06, 0.11, 1975);
+        setTimeout(() => this.playTone(2093, 'triangle', 0.16, 0.1), 55);
+      },
+      skillReady() {
+        this.playTone(660, 'triangle', 0.08, 0.09, 990);
+      },
+      motorHum(pitch = 148) {
+        const now = performance.now();
+        if (now - this.lastMotorTick < 55) return;
+        this.lastMotorTick = now;
+        this.playTone(pitch, 'triangle', 0.055, 0.022, pitch * 1.04);
+      },
+      move() {
+        this.playTone(165, 'triangle', 0.045, 0.03, 185);
+      },
+      snap() {
+        // Crisp solenoid electromagnetic latch click
+        this.playTone(420, 'square', 0.055, 0.065, 115);
+        setTimeout(() => this.playTone(180, 'triangle', 0.06, 0.05, 85), 25);
+      },
+      doubleTapPerfect() {
+        this.playTone(880, 'sine', 0.07, 0.1, 1320);
+        setTimeout(() => this.playTone(1760, 'triangle', 0.12, 0.09), 45);
+      },
+      topClunk() {
+        // Upper gantry limit switch mechanical clunk
+        this.playTone(135, 'square', 0.075, 0.07, 52);
+      },
+      plushThud(intensity = 1) {
+        const v = Math.min(0.07, 0.022 * intensity);
+        this.playTone(92, 'sine', 0.08, v, 42);
+      },
+      shake() {
+        this.playTone(115, 'sawtooth', 0.13, 0.085, 58);
+      },
+      tiltAlarm() {
+        [0, 160, 320].forEach((delay) => {
+          setTimeout(() => this.playTone(540, 'sawtooth', 0.12, 0.09, 380), delay);
+        });
+      },
+      slip() {
+        this.playTone(230, 'sawtooth', 0.17, 0.055, 78);
+      },
+      sensorBeep() {
+        this.playTone(1480, 'sine', 0.08, 0.1);
+      },
+      win() {
+        this.sensorBeep();
+        const notes = [523, 659, 784, 1046, 1318];
+        notes.forEach((n, i) => {
+          setTimeout(() => this.playTone(n, 'triangle', 0.22, 0.1), 80 + i * 95);
+        });
+      }
+    };
+
+    /*************************************************************************
+     * 2. MACHINE & DOLL CATALOG (4 Machines, 48 Distinct Detailed Plushies)
+     *************************************************************************/
+    const MACHINES = {
+      kitty: {
+        id: 'kitty',
+        name: '헬로키티 & 산리오',
+        marqueeTitle: 'HELLO KITTY & SANRIO',
+        marqueeSub: '💗 극세사 봉제인형 12종 · 리본 & 태그 걸기 추천!',
+        shellClass: 'bg-gradient-to-b from-pink-400 via-pink-500 to-rose-600 border-pink-200',
+        marqueeStyle: 'background: linear-gradient(90deg, #be185d, #ec4899, #be185d); border-color: #fbcfe8; color: #fff;',
+        bgTop: '#ffe8f2',
+        bgBottom: '#f5a9cb',
+        backPanel: '#fce7f3',
+        wallStripe: 'rgba(255,255,255,0.3)',
+        accent: '#ec4899',
+        chuteColor: '#831843',
+        dolls: [
+          { id: 'kitty_classic', name: '클래식 헬로키티', desc: '보들보들 극세사 · 시그니처 빨간 리본 & 블루 멜빵', mass: 1.0, tagColor: '#ef4444' },
+          { id: 'kitty_pink', name: '핑크 리본 키티', desc: '벨벳 촉감 · 사랑스러운 핑크 리본 & 하트 원피스', mass: 0.92, tagColor: '#f472b6' },
+          { id: 'kitty_lakers', name: '레이커스 에디션 키티', desc: '퍼플&골드 농구 유니폼 24번 한정판 봉제인형!', mass: 1.08, tagColor: '#a855f7' },
+          { id: 'kitty_unicorn', name: '2026 병오년 말 키티', desc: '파스텔&붉은 말의 해 스페셜 에디션 키티', mass: 1.05, tagColor: '#38bdf8' },
+          { id: 'kitty_goth', name: '블랙 고스 키티', desc: '시크한 블랙 리본 & 체크 스커트 키티', mass: 1.0, tagColor: '#1e293b' },
+          { id: 'kitty_melon', name: '멜론소다 키티', desc: '시원한 민트 리본과 빙수 컵 디테일 한정판', mass: 0.96, tagColor: '#10b981' },
+          { id: 'kitty_berry', name: '스트로베리 키티', desc: '달콤한 딸기 모자를 쓴 극세사 미니 인형', mass: 0.94, tagColor: '#e11d48' },
+          { id: 'kitty_angel', name: '화이트 엔젤 키티', desc: '순백 날개와 골드 헤일로가 달린 프리미엄 키티', mass: 1.03, tagColor: '#eab308' },
+          { id: 'kitty_nurse', name: '레트로 닥터 키티', desc: '빈티지 캡과 하트 배지가 달린 컬렉터 인형', mass: 1.01, tagColor: '#f43f5e' },
+          { id: 'kitty_sailor', name: '마린 세일러 키티', desc: '네이비 세일러 카라와 앵커 태그 에디션', mass: 1.04, tagColor: '#0284c7' },
+          { id: 'kitty_sakura', name: '벚꽃 모찌 키티', desc: '봄 한정 벚꽃 자수 극세사 쿠션 인형', mass: 0.97, tagColor: '#fb7185' },
+          { id: 'kitty_royal', name: '로열 골드 키티', desc: '왕관 자수와 벨벳 망토를 두른 최상위 레어', mass: 1.14, tagColor: '#d97706' }
+        ]
+      },
+      sylvanian: {
+        id: 'sylvanian',
+        name: '실바니안 패밀리',
+        marqueeTitle: 'SYLVANIAN FAMILIES',
+        marqueeSub: '🌿 플로킹 벨벳 12종 · 아기 동물 인형 컬렉션',
+        shellClass: 'bg-gradient-to-b from-amber-500 via-emerald-700 to-emerald-900 border-amber-200',
+        marqueeStyle: 'background: linear-gradient(90deg, #166534, #15803d, #166534); border-color: #fde68a; color: #fefce8;',
+        bgTop: '#fef9e7',
+        bgBottom: '#cdebc9',
+        backPanel: '#f4fbe8',
+        wallStripe: 'rgba(255,255,255,0.32)',
+        accent: '#15803d',
+        chuteColor: '#14532d',
+        dolls: [
+          { id: 'syl_rabbit', name: '초콜릿 토끼', desc: '갈색 귀 포인트와 빨간 도트 원피스의 대표 캐릭터', mass: 0.96, tagColor: '#dc2626' },
+          { id: 'syl_persian', name: '페르시안 고양이', desc: '새하얀 복슬복슬 벨벳 털과 연노랑 드레스', mass: 0.95, tagColor: '#f59e0b' },
+          { id: 'syl_poodle', name: '토이푸들', desc: '따뜻한 카라멜 컬러와 곱슬귀 디테일 인형', mass: 1.02, tagColor: '#b45309' },
+          { id: 'syl_silk', name: '실크 고양이', desc: '크림색 매끈한 플로킹과 민트 리본 원피스', mass: 0.94, tagColor: '#0d9488' },
+          { id: 'syl_husky', name: '허스키 아기', desc: '푸른 유리구슬 눈동자와 그레이 후드 의상', mass: 0.98, tagColor: '#475569' },
+          { id: 'syl_deer', name: '꽃사슴 아기', desc: '점박이 등무늬와 숲속 베레모 실바니안', mass: 1.0, tagColor: '#a16207' },
+          { id: 'syl_otter', name: '해달 아기', desc: '조개 목걸이를 걸고 있는 물가 마을 인형', mass: 1.03, tagColor: '#0369a1' },
+          { id: 'syl_hedgehog', name: '고슴도치 아기', desc: '오동통한 갈색 등결이 살아있는 플로킹 인형', mass: 1.01, tagColor: '#78350f' },
+          { id: 'syl_squirrel', name: '호두 다람쥐', desc: '풍성한 꼬리와 체크 멜빵바지 에디션', mass: 0.97, tagColor: '#c2410c' },
+          { id: 'syl_bear', name: '크림 곰돌이', desc: '허니팟 태그가 달린 포근한 베이지 곰 인형', mass: 1.06, tagColor: '#ca8a04' },
+          { id: 'syl_fennel', name: '여우 아기', desc: '오렌지 꼬리 끝이 매력적인 숲속 여우 인형', mass: 0.99, tagColor: '#ea580c' },
+          { id: 'syl_maple', name: '단풍 고양이', desc: '가을 한정 코듀로이 원피스 실바니안', mass: 1.04, tagColor: '#991b1b' }
+        ]
+      },
+      avengers: {
+        id: 'avengers',
+        name: '어벤져스',
+        marqueeTitle: 'AVENGERS HERO PLUSH',
+        marqueeSub: '⚡ 메탈 광택 12종 · 히어로즈 스페셜 머신',
+        shellClass: 'bg-gradient-to-b from-slate-700 via-blue-900 to-slate-950 border-sky-300',
+        marqueeStyle: 'background: linear-gradient(90deg, #1e3a8a, #dc2626, #1e3a8a); border-color: #93c5fd; color: #fff;',
+        bgTop: '#dbeafe',
+        bgBottom: '#64748b',
+        backPanel: '#cbd5e1',
+        wallStripe: 'rgba(255,255,255,0.16)',
+        accent: '#ef4444',
+        chuteColor: '#0f172a',
+        dolls: [
+          { id: 'avg_ironman', name: '아이언맨', desc: '브러시드 메탈 질감의 레드&골드 아머와 아크 리액터', mass: 1.15, tagColor: '#dc2626' },
+          { id: 'avg_cap', name: '캡틴 아메리카', desc: '비브라늄 방패 디테일과 블루 헬멧 봉제인형', mass: 1.1, tagColor: '#2563eb' },
+          { id: 'avg_spidey', name: '스파이더맨', desc: '웹 라인 자수와 흰색 눈매의 친근한 이웃 히어로', mass: 0.95, tagColor: '#ef4444' },
+          { id: 'avg_thor', name: '토르', desc: '붉은 망토와 미니 묠니르가 달린 천둥의 신', mass: 1.18, tagColor: '#38bdf8' },
+          { id: 'avg_hulk', name: '헐크', desc: '묵직한 무게감! 퍼플 팬츠를 입은 그린 파워 인형', mass: 1.25, tagColor: '#16a34a' },
+          { id: 'avg_widow', name: '블랙 위도우', desc: '카본 수트 스티치와 레드 아워글래스 태그', mass: 0.98, tagColor: '#111827' },
+          { id: 'avg_hawkeye', name: '호크아이', desc: '퍼플 바이저와 퀼버 디테일 스페셜 인형', mass: 1.02, tagColor: '#6d28d9' },
+          { id: 'avg_panther', name: '블랙 팬서', desc: '비브라늄 바이올렛 광택이 도는 와칸다 인형', mass: 1.09, tagColor: '#4c1d95' },
+          { id: 'avg_strange', name: '닥터 스트레인지', desc: '레비테이션 망토와 아가모토의 눈 봉제인형', mass: 1.06, tagColor: '#b91c1c' },
+          { id: 'avg_marvel', name: '캡틴 마블', desc: '코스믹 스타 엠블럼과 골드 숄더 에디션', mass: 1.05, tagColor: '#eab308' },
+          { id: 'avg_groot', name: '베이비 그루트', desc: '화분 태그가 달린 나무껍질 텍스처 인형', mass: 0.93, tagColor: '#65a30d' },
+          { id: 'avg_loki', name: '로키', desc: '에메랄드 망토와 골드 혼 장난의 신 에디션', mass: 1.07, tagColor: '#059669' }
+        ]
+      },
+      dune: {
+        id: 'dune',
+        name: '듄 아라키스',
+        marqueeTitle: 'DUNE : ARRAKIS',
+        marqueeSub: '🏜️ 스파이스 한정판 12종 · 샤이 훌루드 & 오니솝터',
+        shellClass: 'bg-gradient-to-b from-amber-700 via-orange-900 to-stone-950 border-amber-300',
+        marqueeStyle: 'background: linear-gradient(90deg, #451a03, #b45309, #451a03); border-color: #fcd34d; color: #fef3c7;',
+        bgTop: '#fde68a',
+        bgBottom: '#b45309',
+        backPanel: '#fcd34d',
+        wallStripe: 'rgba(120,53,15,0.14)',
+        accent: '#f59e0b',
+        chuteColor: '#292524',
+        dolls: [
+          { id: 'dune_paul', name: '폴 아트레이데스', desc: '푸른 이바드 눈동자와 검은 스틸수트 망토 인형', mass: 1.0, tagColor: '#0284c7' },
+          { id: 'dune_chani', name: '챠니', desc: '사막 프레멘 스카프와 빛나는 푸른 눈매의 봉제인형', mass: 0.96, tagColor: '#0ea5e9' },
+          { id: 'dune_worm', name: '모래벌레 (샤이 훌루드)', desc: '겹겹이 주름진 가죽 텍스처의 희귀 거대 샌드웜!', mass: 1.22, tagColor: '#92400e' },
+          { id: 'dune_fremen', name: '프레멘 스틸수트', desc: '호흡 마스크와 수분 정화 팩이 달린 사막 전사', mass: 1.08, tagColor: '#57534e' },
+          { id: 'dune_orni', name: '오니솝터', desc: '잠자리 날개 구조의 메탈릭 비행기 봉제 쿠션', mass: 1.12, tagColor: '#78716c' },
+          { id: 'dune_jessica', name: '레이디 제시카', desc: '베네 게세리트 후드와 사막 로브 에디션', mass: 0.99, tagColor: '#1e293b' },
+          { id: 'dune_stilgar', name: '스틸가르', desc: '타브르 시에치 지도자 스틸수트 인형', mass: 1.11, tagColor: '#44403c' },
+          { id: 'dune_feyd', name: '페이드 로타', desc: '기디 프라임 모노크롬 아레나 한정판', mass: 1.09, tagColor: '#cbd5e1' },
+          { id: 'dune_harvester', name: '스파이스 하베스터', desc: '오렌지 산업 텍스처의 메카닉 봉제 블록', mass: 1.24, tagColor: '#d97706' },
+          { id: 'dune_crysknife', name: '크리스나이프 마스코트', desc: '유백색 뼈 텍스처의 프레멘 상징 인형', mass: 0.92, tagColor: '#e7e5e4' },
+          { id: 'dune_thumper', name: '썬퍼 장치', desc: '모래벌레를 부르는 묵직한 황동 실린더 인형', mass: 1.16, tagColor: '#b45309' },
+          { id: 'dune_emperor', name: '사다우카르 사령관', desc: '검은 제국 갑옷과 금장 태그 스페셜 에디션', mass: 1.19, tagColor: '#334155' }
+        ]
+      }
+    };
+
+    /*************************************************************************
+     * 3. PROCEDURAL TEXTURES & ALL 48 DISTINCT PLUSHIE VECTOR RENDERERS
+     *************************************************************************/
+    const PlushTextures = {
+      fuzz: null,
+      felt: null,
+      velvet: null,
+      metal: null,
+      init() {
+        // 1) Plush Microfiber Noise
+        const c1 = document.createElement('canvas');
+        c1.width = 64; c1.height = 64;
+        const g1 = c1.getContext('2d');
+        for (let i = 0; i < 680; i++) {
+          const x = Math.random() * 64;
+          const y = Math.random() * 64;
+          const alpha = Math.random() * 0.085;
+          g1.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(0,0,0,${alpha * 0.85})`;
+          g1.fillRect(x, y, Math.random() * 2 + 0.6, Math.random() * 2 + 0.6);
+        }
+        this.fuzz = g1.createPattern(c1, 'repeat');
+
+        // 2) Woven Felt / Stitch Fabric
+        const c2 = document.createElement('canvas');
+        c2.width = 24; c2.height = 24;
+        const g2 = c2.getContext('2d');
+        g2.strokeStyle = 'rgba(255,255,255,0.065)';
+        g2.lineWidth = 1;
+        for (let i = -24; i < 48; i += 4) {
+          g2.beginPath(); g2.moveTo(i, 0); g2.lineTo(i + 24, 24); g2.stroke();
+        }
+        g2.strokeStyle = 'rgba(0,0,0,0.05)';
+        for (let i = -24; i < 48; i += 4) {
+          g2.beginPath(); g2.moveTo(i + 24, 0); g2.lineTo(i, 24); g2.stroke();
+        }
+        this.felt = g2.createPattern(c2, 'repeat');
+
+        // 3) Flocking Velvet (Sylvanian)
+        const c3 = document.createElement('canvas');
+        c3.width = 48; c3.height = 48;
+        const g3 = c3.getContext('2d');
+        for (let i = 0; i < 920; i++) {
+          const x = Math.random() * 48;
+          const y = Math.random() * 48;
+          g3.fillStyle = Math.random() > 0.45 ? 'rgba(255,250,240,0.12)' : 'rgba(60,40,20,0.075)';
+          g3.fillRect(x, y, 1.1, 1.1);
+        }
+        this.velvet = g3.createPattern(c3, 'repeat');
+
+        // 4) Brushed Metal
+        const c4 = document.createElement('canvas');
+        c4.width = 48; c4.height = 48;
+        const g4 = c4.getContext('2d');
+        for (let y = 0; y < 48; y += 2) {
+          g4.fillStyle = y % 4 === 0 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.045)';
+          g4.fillRect(0, y, 48, 1);
+        }
+        this.metal = g4.createPattern(c4, 'repeat');
+      }
+    };
+    PlushTextures.init();
+
+    function drawClothTag(ctx, x, y, angle, color, hooked = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      // Braided cord loop
+      ctx.strokeStyle = hooked ? '#facc15' : '#f1f5f9';
+      ctx.lineWidth = hooked ? 2.6 : 2.1;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(5, -7, 10, -8);
+      ctx.stroke();
+
+      // Tag shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.roundRect(8, -12.5, 16, 10.5, 2.5);
+      ctx.fill();
+
+      // Woven tag body
+      ctx.fillStyle = color || '#ffffff';
+      ctx.strokeStyle = hooked ? '#fde047' : 'rgba(255,255,255,0.8)';
+      ctx.lineWidth = hooked ? 2.2 : 1.1;
+      ctx.beginPath();
+      ctx.roundRect(7, -14, 16, 10.5, 2.5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Mini barcode print
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.fillRect(13, -11.5, 8, 5.5);
+      ctx.fillStyle = '#0f172a';
+      [14, 15.8, 17.2, 19.2].forEach((bx, idx) => {
+        ctx.fillRect(bx, -10.8, idx % 2 === 0 ? 1.1 : 0.7, 4.1);
+      });
+
+      // Gold metallic eyelet hole (hook target!)
+      ctx.fillStyle = hooked ? '#fef08a' : '#eab308';
+      ctx.beginPath();
+      ctx.arc(10.2, -8.8, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(10.2, -8.8, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawDollVector(ctx, dollId, radius, squishX = 1, squishY = 1) {
+      const s = radius / 34;
+      const isSyl = dollId.startsWith('syl_');
+      const isMetal = ['avg_ironman', 'avg_panther', 'dune_orni', 'dune_harvester', 'dune_thumper', 'dune_emperor'].includes(dollId);
+      const activeTex = isSyl ? PlushTextures.velvet : (isMetal ? PlushTextures.metal : PlushTextures.fuzz);
+
+      ctx.save();
+      ctx.scale(s * squishX, s * squishY);
+
+      // Soft Contact Shadow
+      ctx.save();
+      const sg = ctx.createRadialGradient(0, 29, 2, 0, 29, 24);
+      sg.addColorStop(0, 'rgba(0,0,0,0.42)');
+      sg.addColorStop(0.65, 'rgba(0,0,0,0.18)');
+      sg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.ellipse(0, 29, 25, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const drawPlushLimbs = (armCol, stroke = '#334155') => {
+        ctx.fillStyle = armCol;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.6;
+        // Stubby plush arms
+        [-17, 17].forEach((ax, idx) => {
+          ctx.beginPath();
+          ctx.ellipse(ax, 14, 5.2, 3.8, idx === 0 ? 0.35 : -0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+        // Stubby plush feet
+        [-9, 9].forEach((fx) => {
+          ctx.beginPath();
+          ctx.ellipse(fx, 27, 5.8, 3.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+      };
+
+      const drawPlushBody = (topCol, botCol, stroke = '#334155') => {
+        const bg = ctx.createLinearGradient(0, 6, 0, 28);
+        bg.addColorStop(0, topCol);
+        bg.addColorStop(1, botCol);
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.roundRect(-16, 7, 32, 21, 10);
+        ctx.fill();
+        if (PlushTextures.felt) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(-15.5, 7.5, 31, 20, 9.5);
+          ctx.clip();
+          ctx.fillStyle = PlushTextures.felt;
+          ctx.fillRect(-18, 6, 36, 24);
+          ctx.restore();
+        }
+        ctx.stroke();
+      };
+
+      const drawPlushHead = (fillTop, fillBot, stroke = '#475569') => {
+        if (!isMetal) {
+          ctx.save();
+          ctx.strokeStyle = fillTop;
+          ctx.globalAlpha = 0.35;
+          ctx.lineWidth = 4.2;
+          ctx.setLineDash([2.2, 2.8]);
+          ctx.beginPath();
+          ctx.ellipse(0, -7, 25.6, 21.6, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        const g = ctx.createRadialGradient(-9, -16, 3, 0, -5, 31);
+        g.addColorStop(0, fillTop);
+        g.addColorStop(0.75, fillBot);
+        g.addColorStop(1, 'rgba(15,23,42,0.22)');
+        ctx.fillStyle = g;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.ellipse(0, -7, 25, 21, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (activeTex) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(0, -7, 24.5, 20.5, 0, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.fillStyle = activeTex;
+          ctx.fillRect(-30, -32, 60, 50);
+          if (!isMetal) {
+            ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+            ctx.lineWidth = 1.1;
+            ctx.setLineDash([2.5, 2.5]);
+            ctx.beginPath();
+            ctx.moveTo(0, -28);
+            ctx.lineTo(0, -21);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.ellipse(0, -7, 25, 21, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      };
+
+      const drawCuteEyes = (y = -5, color = '#1e293b', blush = 'rgba(244,114,182,0.45)') => {
+        if (blush) {
+          [-13, 13].forEach((bx) => {
+            const bG = ctx.createRadialGradient(bx, y + 5, 1, bx, y + 5, 6);
+            bG.addColorStop(0, blush);
+            bG.addColorStop(1, 'rgba(244,114,182,0)');
+            ctx.fillStyle = bG;
+            ctx.beginPath();
+            ctx.ellipse(bx, y + 5, 6.2, 3.6, 0, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+        [-9, 9].forEach((ex) => {
+          ctx.fillStyle = 'rgba(0,0,0,0.16)';
+          ctx.beginPath();
+          ctx.ellipse(ex, y + 0.5, 3.2, 4.1, 0, 0, Math.PI * 2);
+          ctx.fill();
+          const eg = ctx.createRadialGradient(ex - 0.8, y - 1.2, 0.5, ex, y, 4);
+          eg.addColorStop(0, '#475569');
+          eg.addColorStop(0.5, color);
+          eg.addColorStop(1, '#020617');
+          ctx.fillStyle = eg;
+          ctx.beginPath();
+          ctx.ellipse(ex, y, 2.8, 3.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ex - 0.9, y - 1.4, 1.15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.6)';
+          ctx.beginPath();
+          ctx.arc(ex + 0.8, y + 1.1, 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      };
+
+      const drawRibbon = (color, rx = 13, ry = -21) => {
+        ctx.save();
+        ctx.translate(rx, ry);
+        ctx.rotate(0.28);
+        ctx.fillStyle = color;
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(-6, 0, 6.5, 4.5, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(6, 0, 6.5, 4.5, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      };
+
+      const drawCatEars = (fill, stroke = '#475569', inner = null) => {
+        [-15, 15].forEach((ex, i) => {
+          ctx.fillStyle = fill;
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1.9;
+          ctx.beginPath();
+          ctx.moveTo(ex - 7, -20);
+          ctx.lineTo(ex + (i === 0 ? -5 : 5), -33);
+          ctx.lineTo(ex + 7, -22);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          if (inner) {
+            ctx.fillStyle = inner;
+            ctx.beginPath();
+            ctx.moveTo(ex - 3.5, -21.5);
+            ctx.lineTo(ex + (i === 0 ? -3.5 : 3.5), -29.5);
+            ctx.lineTo(ex + 3.5, -22.5);
+            ctx.closePath();
+            ctx.fill();
+          }
+        });
+      };
+
+      const drawRoundEars = (fill, stroke = '#475569', inner = '#fbcfe8') => {
+        [-17, 17].forEach((ex) => {
+          ctx.fillStyle = fill;
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(ex, -24, 7.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          if (inner) {
+            ctx.fillStyle = inner;
+            ctx.beginPath(); ctx.arc(ex, -24, 3.8, 0, Math.PI * 2); ctx.fill();
+          }
+        });
+      };
+
+      /* ================= 1. HELLO KITTY & SANRIO (12 DISTINCT) ================= */
+      if (dollId.startsWith('kitty_')) {
+        const bodyColors = {
+          kitty_classic: ['#3b82f6', '#1d4ed8'],
+          kitty_pink: ['#f472b6', '#db2777'],
+          kitty_lakers: ['#7e22ce', '#facc15'],
+          kitty_unicorn: ['#38bdf8', '#fb7185'],
+          kitty_goth: ['#1e293b', '#090d16'],
+          kitty_melon: ['#34d399', '#059669'],
+          kitty_berry: ['#fb7185', '#be123c'],
+          kitty_angel: ['#f8fafc', '#cbd5e1'],
+          kitty_nurse: ['#f43f5e', '#9f1239'],
+          kitty_sailor: ['#0284c7', '#1e3a8a'],
+          kitty_sakura: ['#fda4af', '#f43f5e'],
+          kitty_royal: ['#eab308', '#854d0e']
+        };
+        const bowColors = {
+          kitty_classic: '#ef4444', kitty_pink: '#ec4899', kitty_lakers: '#facc15',
+          kitty_unicorn: '#fb7185', kitty_goth: '#334155', kitty_melon: '#10b981',
+          kitty_berry: '#16a34a', kitty_angel: '#fde047', kitty_nurse: '#ffffff',
+          kitty_sailor: '#ef4444', kitty_sakura: '#fb7185', kitty_royal: '#dc2626'
+        };
+
+        // Angel wings or Royal cape behind body
+        if (dollId === 'kitty_angel') {
+          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.5;
+          [-21, 21].forEach((wx) => {
+            ctx.beginPath(); ctx.ellipse(wx, 14, 8, 5, wx < 0 ? -0.3 : 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          });
+        } else if (dollId === 'kitty_royal') {
+          ctx.fillStyle = '#991b1b'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(-21, 8, 42, 20, 8); ctx.fill(); ctx.stroke();
+        }
+
+        const palette = bodyColors[dollId] || ['#f472b6', '#db2777'];
+        drawPlushLimbs('#ffffff', '#64748b');
+        drawPlushBody(palette[0], palette[1], '#334155');
+
+        // Outfit details per Kitty edition
+        if (dollId === 'kitty_lakers') {
+          ctx.fillStyle = '#fde047'; ctx.font = 'bold 11px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('24', 0, 22);
+        } else if (dollId === 'kitty_sailor') {
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(-11, 9); ctx.lineTo(0, 17); ctx.lineTo(11, 9); ctx.stroke();
+        } else if (dollId === 'kitty_nurse') {
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 17, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(-1.2, 13.5, 2.4, 7); ctx.fillRect(-3.5, 15.8, 7, 2.4);
+        } else if (dollId === 'kitty_melon') {
+          ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(0, 15, 4.5, 0, Math.PI * 2); ctx.fill();
+        } else if (dollId === 'kitty_goth') {
+          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(-12, 18); ctx.lineTo(12, 18); ctx.stroke();
+        }
+
+        drawCatEars(dollId === 'kitty_berry' ? '#fb7185' : '#ffffff', '#64748b', '#fbcfe8');
+        const headTop = dollId === 'kitty_sakura' ? '#fff1f2' : '#ffffff';
+        drawPlushHead(headTop, '#e2e8f0', '#64748b');
+
+        // Special Hats / Crowns / Halos
+        if (dollId === 'kitty_unicorn') {
+          ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(-4, -26); ctx.lineTo(0, -39); ctx.lineTo(4, -26); ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else if (dollId === 'kitty_berry') {
+          ctx.fillStyle = '#e11d48'; ctx.beginPath(); ctx.arc(0, -23, 12, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = '#fde047'; [-5, 0, 5].forEach((sx) => ctx.fillRect(sx, -27, 1.5, 1.5));
+        } else if (dollId === 'kitty_angel') {
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.ellipse(0, -33, 11, 3.2, 0, 0, Math.PI * 2); ctx.stroke();
+        } else if (dollId === 'kitty_nurse') {
+          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.roundRect(-10, -33, 20, 8, 3); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(-1, -31.5, 2, 5); ctx.fillRect(-2.5, -30, 5, 2);
+        } else if (dollId === 'kitty_royal') {
+          ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(-9, -26); ctx.lineTo(-7, -36); ctx.lineTo(-2, -30); ctx.lineTo(0, -38);
+          ctx.lineTo(2, -30); ctx.lineTo(7, -36); ctx.lineTo(9, -26); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else if (dollId === 'kitty_sakura') {
+          ctx.fillStyle = '#fb7185';
+          ctx.beginPath(); ctx.arc(-13, -21, 4.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        drawCuteEyes(-5, '#0f172a');
+        ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.ellipse(0, -1, 3.2, 2.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Signature Kitty Whiskers
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.3;
+        [-1, 1].forEach((dir) => {
+          [-2, 2, 6].forEach((wy) => {
+            ctx.beginPath(); ctx.moveTo(dir * 16, wy - 4); ctx.lineTo(dir * 26, wy - 5); ctx.stroke();
+          });
+        });
+        drawRibbon(bowColors[dollId] || '#ef4444');
+      }
+
+      /* ================= 2. SYLVANIAN FAMILIES (ALL 12 DISTINCT) ================= */
+      else if (dollId.startsWith('syl_')) {
+        const sylConfigs = {
+          syl_rabbit:   { body: ['#ef4444', '#b91c1c'], head: ['#fffbeb', '#e7dec8'], ear: 'rabbit', nose: '#fb7185', eye: '#1e293b' },
+          syl_persian:  { body: ['#fde047', '#ca8a04'], head: ['#ffffff', '#e5e7eb'], ear: 'cat',    nose: '#f472b6', eye: '#1e293b' },
+          syl_poodle:   { body: ['#ec4899', '#be185d'], head: ['#f59e0b', '#b45309'], ear: 'poodle', nose: '#451a03', eye: '#1c1917' },
+          syl_silk:     { body: ['#5eead4', '#0f766e'], head: ['#fffbeb', '#fde68a'], ear: 'cat',    nose: '#fb7185', eye: '#1e293b' },
+          syl_husky:    { body: ['#64748b', '#334155'], head: ['#f8fafc', '#cbd5e1'], ear: 'husky',  nose: '#1e293b', eye: '#0284c7' },
+          syl_deer:     { body: ['#84cc16', '#4d7c0f'], head: ['#eab308', '#a16207'], ear: 'deer',   nose: '#451a03', eye: '#1e293b' },
+          syl_otter:    { body: ['#38bdf8', '#0369a1'], head: ['#d6a57c', '#8c5a32'], ear: 'otter',  nose: '#292524', eye: '#0f172a' },
+          syl_hedgehog: { body: ['#fb923c', '#9a3412'], head: ['#fde68a', '#d97706'], ear: 'hedge',  nose: '#451a03', eye: '#1e293b' },
+          syl_squirrel: { body: ['#ef4444', '#991b1b'], head: ['#f59e0b', '#b45309'], ear: 'round',  nose: '#451a03', eye: '#1e293b' },
+          syl_bear:     { body: ['#facc15', '#a16207'], head: ['#fef3c7', '#d6b37c'], ear: 'round',  nose: '#78350f', eye: '#1e293b' },
+          syl_fennel:   { body: ['#a855f7', '#6b21a8'], head: ['#fb923c', '#c2410c'], ear: 'fox',    nose: '#1c1917', eye: '#1e293b' },
+          syl_maple:    { body: ['#b91c1c', '#7f1d1d'], head: ['#fdba74', '#c2410c'], ear: 'cat',    nose: '#fb7185', eye: '#14532d' }
+        };
+        const cfg = sylConfigs[dollId] || sylConfigs.syl_rabbit;
+
+        // Squirrel / Fox bushy tail peeking behind
+        if (dollId === 'syl_squirrel' || dollId === 'syl_fennel') {
+          ctx.fillStyle = dollId === 'syl_fennel' ? '#ea580c' : '#b45309';
+          ctx.strokeStyle = '#451a03'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.ellipse(-20, 12, 8, 13, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          if (dollId === 'syl_fennel') {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(-23, 3, 4.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        // Hedgehog spiky fluff halo behind head
+        if (cfg.ear === 'hedge') {
+          ctx.fillStyle = '#78350f';
+          for (let a = Math.PI * 0.95; a <= Math.PI * 2.05; a += 0.24) {
+            const sx = Math.cos(a) * 28;
+            const sy = -9 + Math.sin(a) * 24;
+            ctx.beginPath(); ctx.arc(sx, sy, 5.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        drawPlushLimbs(cfg.head[0], '#57534e');
+        drawPlushBody(cfg.body[0], cfg.body[1], '#451a03');
+
+        // Lace collar or shell necklace
+        if (dollId === 'syl_otter') {
+          ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#a16207'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(0, 13, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else {
+          ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(0, 8, 9, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        }
+
+        // Species Ears
+        if (cfg.ear === 'rabbit') {
+          [-10, 10].forEach((ex) => {
+            ctx.fillStyle = '#fffbeb'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.ellipse(ex, -31, 6, 13.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#78350f';
+            ctx.beginPath(); ctx.ellipse(ex, -36, 4.5, 6, 0, 0, Math.PI * 2); ctx.fill();
+          });
+        } else if (cfg.ear === 'poodle') {
+          [-21, 21].forEach((ex) => {
+            ctx.fillStyle = '#d97706'; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 1.7;
+            ctx.beginPath(); ctx.ellipse(ex, -9, 7, 13, ex < 0 ? 0.25 : -0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          });
+        } else if (cfg.ear === 'husky' || cfg.ear === 'fox') {
+          drawCatEars(cfg.head[1], '#334155', '#ffffff');
+        } else if (cfg.ear === 'deer') {
+          drawRoundEars('#d97706', '#451a03', '#fef3c7');
+          // Cute baby antlers + beret
+          ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2.4;
+          [-8, 8].forEach((ax) => {
+            ctx.beginPath(); ctx.moveTo(ax, -26); ctx.lineTo(ax * 1.3, -35); ctx.stroke();
+          });
+        } else if (cfg.ear === 'otter') {
+          drawRoundEars('#8c5a32', '#451a03', '#fde68a');
+        } else if (cfg.ear === 'round') {
+          drawRoundEars(cfg.head[1], '#451a03', '#fde68a');
+        } else if (cfg.ear === 'cat') {
+          drawCatEars(cfg.head[0], '#78350f', '#fbcfe8');
+        }
+
+        drawPlushHead(cfg.head[0], cfg.head[1], '#57534e');
+
+        // Husky grey mask / Fox white cheeks / Deer spots
+        if (dollId === 'syl_husky') {
+          ctx.fillStyle = '#64748b';
+          ctx.beginPath(); ctx.ellipse(0, -17, 18, 9, 0, Math.PI, 0); ctx.fill();
+        } else if (dollId === 'syl_deer') {
+          ctx.fillStyle = '#ffffff';
+          [[-14, -14], [14, -14], [0, -19]].forEach(([dx, dy]) => {
+            ctx.beginPath(); ctx.arc(dx, dy, 2, 0, Math.PI * 2); ctx.fill();
+          });
+        } else if (dollId === 'syl_maple') {
+          drawRibbon('#991b1b', -13, -21);
+        }
+
+        drawCuteEyes(-5, cfg.eye, 'rgba(251,113,133,0.42)');
+        ctx.fillStyle = cfg.nose;
+        ctx.beginPath(); ctx.ellipse(0, 0, 2.7, 2.0, 0, 0, Math.PI * 2); ctx.fill();
+      }
+
+      /* ================= 3. AVENGERS HERO PLUSH (ALL 12 DISTINCT) ================= */
+      else if (dollId.startsWith('avg_')) {
+        if (dollId === 'avg_ironman') {
+          drawPlushLimbs('#b91c1c', '#450a0a');
+          drawPlushBody('#dc2626', '#7f1d1d', '#450a0a');
+          ctx.fillStyle = '#38bdf8'; ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 8;
+          ctx.beginPath(); ctx.arc(0, 17, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+          drawPlushHead('#ef4444', '#991b1b', '#450a0a');
+          ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.roundRect(-14, -18, 28, 23, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#e0f2fe'; ctx.fillRect(-10, -9, 7, 3.5); ctx.fillRect(3, -9, 7, 3.5);
+        } else if (dollId === 'avg_cap') {
+          drawPlushLimbs('#dc2626', '#1e3a8a');
+          drawPlushBody('#1d4ed8', '#1e3a8a', '#0f172a');
+          // Mini shield on chest
+          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(0, 17, 6.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 17, 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.arc(0, 17, 2.3, 0, Math.PI * 2); ctx.fill();
+          drawPlushHead('#2563eb', '#1e40af', '#0f172a');
+          ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(0, -1, 12, 0, Math.PI); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 12px Inter, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('A', 0, -15);
+          drawCuteEyes(-5, '#0f172a', null);
+        } else if (dollId === 'avg_spidey') {
+          drawPlushLimbs('#1d4ed8', '#0f172a');
+          drawPlushBody('#dc2626', '#1d4ed8', '#0f172a');
+          drawPlushHead('#ef4444', '#b91c1c', '#450a0a');
+          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.ellipse(-9, -7, 7, 4.5, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(9, -7, 7, 4.5, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (dollId === 'avg_thor') {
+          ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.roundRect(-20, 8, 40, 21, 7); ctx.fill();
+          drawPlushLimbs('#94a3b8', '#0f172a');
+          drawPlushBody('#334155', '#0f172a', '#020617');
+          drawPlushHead('#fde68a', '#f59e0b', '#78350f');
+          // Winged helm
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath(); ctx.moveTo(-24, -15); ctx.lineTo(-30, -27); ctx.lineTo(-18, -22); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(24, -15); ctx.lineTo(30, -27); ctx.lineTo(18, -22); ctx.closePath(); ctx.fill();
+          drawCuteEyes(-5, '#38bdf8', null);
+        } else if (dollId === 'avg_hulk') {
+          drawPlushLimbs('#22c55e', '#14532d');
+          drawPlushBody('#7e22ce', '#4c1d95', '#1e1b4b');
+          drawPlushHead('#22c55e', '#15803d', '#052e16');
+          ctx.fillStyle = '#052e16'; ctx.beginPath(); ctx.roundRect(-22, -27, 44, 11, 5); ctx.fill();
+          drawCuteEyes(-5, '#0f172a', null);
+        } else if (dollId === 'avg_widow') {
+          drawPlushLimbs('#1e293b', '#020617');
+          drawPlushBody('#111827', '#020617', '#334155');
+          // Red hourglass belt emblem
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.moveTo(-4, 14); ctx.lineTo(4, 14); ctx.lineTo(-4, 22); ctx.lineTo(4, 22); ctx.closePath(); ctx.fill();
+          drawPlushHead('#fde68a', '#f5d0b5', '#7c2d12');
+          // Auburn hair
+          ctx.fillStyle = '#b91c1c';
+          ctx.beginPath(); ctx.ellipse(0, -21, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
+          drawCuteEyes(-5, '#1e293b');
+        } else if (dollId === 'avg_hawkeye') {
+          drawPlushLimbs('#4c1d95', '#1e1b4b');
+          drawPlushBody('#581c87', '#1e1b4b', '#0f172a');
+          ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(-8, 9); ctx.lineTo(0, 21); ctx.lineTo(8, 9); ctx.stroke();
+          drawPlushHead('#f5d0b5', '#d6a580', '#44403c');
+          // Purple tactical shades
+          ctx.fillStyle = '#7e22ce'; ctx.strokeStyle = '#e9d5ff'; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.roundRect(-17, -11, 34, 8, 3); ctx.fill(); ctx.stroke();
+        } else if (dollId === 'avg_panther') {
+          drawPlushLimbs('#1e1b4b', '#4c1d95');
+          drawPlushBody('#0f172a', '#020617', '#7c3aed');
+          // Silver tooth necklace
+          ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(0, 9, 10, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+          drawCatEars('#0f172a', '#7c3aed', '#a855f7');
+          drawPlushHead('#1e293b', '#020617', '#7c3aed');
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath(); ctx.ellipse(-9, -6, 4.5, 2.5, 0.25, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(9, -6, 4.5, 2.5, -0.25, 0, Math.PI * 2); ctx.fill();
+        } else if (dollId === 'avg_strange') {
+          // Cloak of Levitation high collar
+          ctx.fillStyle = '#dc2626'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(-24, -12); ctx.lineTo(-18, 25); ctx.lineTo(18, 25); ctx.lineTo(24, -12); ctx.closePath(); ctx.fill(); ctx.stroke();
+          drawPlushBody('#1e3a8a', '#0f172a', '#1e293b');
+          // Eye of Agamotto glowing green
+          ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(0, 15, 3.8, 0, Math.PI * 2); ctx.fill();
+          drawPlushHead('#f5d0b5', '#d6a580', '#334155');
+          ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.roundRect(-22, -27, 44, 10, 5); ctx.fill();
+          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-23, -21, 5, 4); ctx.fillRect(18, -21, 5, 4);
+          drawCuteEyes(-5, '#0f172a', null);
+        } else if (dollId === 'avg_marvel') {
+          drawPlushLimbs('#dc2626', '#1e3a8a');
+          drawPlushBody('#1d4ed8', '#dc2626', '#eab308');
+          // Hala Gold Star
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.arc(0, 16, 4.8, 0, Math.PI * 2); ctx.fill();
+          drawPlushHead('#fde68a', '#f5d0b5', '#92400e');
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.ellipse(0, -23, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
+          drawCuteEyes(-5, '#1e293b');
+        } else if (dollId === 'avg_groot') {
+          drawPlushLimbs('#78350f', '#451a03');
+          drawPlushBody('#854d0e', '#451a03', '#292524');
+          drawPlushHead('#a16207', '#713f12', '#451a03');
+          // Twig crown + green leaf sprouts
+          ctx.fillStyle = '#713f12';
+          [-12, -4, 4, 12].forEach((tx) => ctx.fillRect(tx - 2, -32, 4, 8));
+          ctx.fillStyle = '#4ade80';
+          ctx.beginPath(); ctx.ellipse(-14, -31, 4.5, 2.5, -0.4, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(13, -32, 4.5, 2.5, 0.4, 0, Math.PI * 2); ctx.fill();
+          drawCuteEyes(-5, '#0c0a09', null);
+        } else {
+          // avg_loki
+          drawPlushLimbs('#064e3b', '#022c22');
+          drawPlushBody('#059669', '#064e3b', '#ca8a04');
+          drawPlushHead('#f5d0b5', '#e2b89b', '#44403c');
+          // Golden horned helmet
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.arc(-11, -25, 11, Math.PI * 0.7, Math.PI * 1.45); ctx.stroke();
+          ctx.beginPath(); ctx.arc(11, -25, 11, Math.PI * 1.55, Math.PI * 0.3); ctx.stroke();
+          ctx.fillStyle = '#eab308'; ctx.fillRect(-16, -22, 32, 5);
+          drawCuteEyes(-5, '#059669', null);
+        }
+      }
+
+      /* ================= 4. DUNE : ARRAKIS (ALL 12 DISTINCT) ================= */
+      else {
+        if (dollId === 'dune_worm') {
+          drawPlushBody('#92400e', '#451a03', '#292524');
+          drawPlushHead('#b45309', '#451a03', '#1c1917');
+          ctx.fillStyle = '#1c1917'; ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(0, -6, 13.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * 13, -6 + Math.sin(a) * 13);
+            ctx.lineTo(Math.cos(a) * 4, -6 + Math.sin(a) * 4);
+            ctx.stroke();
+          }
+        } else if (dollId === 'dune_orni') {
+          ctx.fillStyle = '#cbd5e1'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.5;
+          [-27, 27].forEach((wx) => {
+            ctx.beginPath(); ctx.ellipse(wx, -9, 14, 3.5, wx < 0 ? -0.3 : 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(wx, -2, 13, 3.0, wx < 0 ? 0.2 : -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          });
+          drawPlushBody('#475569', '#1e293b', '#0f172a');
+          drawPlushHead('#64748b', '#334155', '#0f172a');
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.ellipse(0, -8, 13, 7, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (dollId === 'dune_paul') {
+          drawPlushLimbs('#292524', '#0c0a09');
+          drawPlushBody('#292524', '#0c0a09', '#000000');
+          drawPlushHead('#f5d0b5', '#d6a580', '#44403c');
+          ctx.fillStyle = '#1c1917'; ctx.beginPath(); ctx.roundRect(-23, -28, 46, 12, 6); ctx.fill();
+          drawCuteEyes(-5, '#0284c7', null);
+        } else if (dollId === 'dune_chani') {
+          drawPlushLimbs('#b45309', '#451a03');
+          drawPlushBody('#d97706', '#78350f', '#451a03');
+          drawPlushHead('#e5b895', '#c68e65', '#44403c');
+          // Desert headscarf wrap
+          ctx.fillStyle = '#92400e';
+          ctx.beginPath(); ctx.ellipse(0, -22, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(-18, 3, 36, 7);
+          drawCuteEyes(-5, '#38bdf8', 'rgba(251,146,60,0.35)');
+        } else if (dollId === 'dune_fremen') {
+          drawPlushLimbs('#57534e', '#1c1917');
+          drawPlushBody('#44403c', '#1c1917', '#0c0a09');
+          drawPlushHead('#78716c', '#44403c', '#1c1917');
+          // Stillsuit nose tube & mask
+          ctx.fillStyle = '#292524'; ctx.beginPath(); ctx.roundRect(-14, -4, 28, 12, 5); ctx.fill();
+          drawCuteEyes(-7, '#0ea5e9', null);
+        } else if (dollId === 'dune_jessica') {
+          drawPlushBody('#1e1b4b', '#0f172a', '#eab308');
+          drawPlushHead('#fde68a', '#e2b89b', '#78350f');
+          // Bene Gesserit golden veil mesh
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.ellipse(0, -7, 23, 19, 0, 0, Math.PI * 2); ctx.stroke();
+          drawCuteEyes(-5, '#0284c7', null);
+        } else if (dollId === 'dune_stilgar') {
+          drawPlushLimbs('#44403c', '#1c1917');
+          drawPlushBody('#57534e', '#292524', '#0c0a09');
+          drawPlushHead('#d6a580', '#a87954', '#292524');
+          // Beard & nose plug
+          ctx.fillStyle = '#292524'; ctx.beginPath(); ctx.arc(0, 1, 13, 0, Math.PI); ctx.fill();
+          drawCuteEyes(-6, '#0284c7', null);
+        } else if (dollId === 'dune_feyd') {
+          drawPlushLimbs('#e2e8f0', '#334155');
+          drawPlushBody('#1e293b', '#020617', '#475569');
+          drawPlushHead('#f8fafc', '#cbd5e1', '#475569');
+          drawCuteEyes(-5, '#020617', null);
+        } else if (dollId === 'dune_harvester') {
+          drawPlushLimbs('#1c1917', '#000000');
+          drawPlushBody('#ea580c', '#9a3412', '#431407');
+          drawPlushHead('#f97316', '#c2410c', '#431407');
+          ctx.fillStyle = '#fef08a'; ctx.fillRect(-13, -11, 26, 7);
+        } else if (dollId === 'dune_crysknife') {
+          drawPlushBody('#e7e5e4', '#a8a29e', '#57534e');
+          // Ivory glowing blade tip hat
+          ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(-10, -22); ctx.lineTo(0, -40); ctx.lineTo(10, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
+          drawPlushHead('#fafaf9', '#d6d3d1', '#78716c');
+          drawCuteEyes(-5, '#38bdf8');
+        } else if (dollId === 'dune_thumper') {
+          drawPlushBody('#b45309', '#78350f', '#451a03');
+          drawPlushHead('#d97706', '#92400e', '#451a03');
+          ctx.fillStyle = '#fde047'; ctx.fillRect(-4, -36, 8, 12);
+          drawCuteEyes(-5, '#1c1917', null);
+        } else {
+          // dune_emperor (Sardaukar Commander)
+          drawPlushLimbs('#334155', '#0f172a');
+          drawPlushBody('#1e293b', '#090d16', '#eab308');
+          drawPlushHead('#cbd5e1', '#64748b', '#0f172a');
+          // Visor helmet
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.roundRect(-16, -12, 32, 10, 4); ctx.fill();
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.5;
+          ctx.strokeRect(-12, -9, 24, 4);
+        }
+      }
+
+      // Specular highlight
+      ctx.strokeStyle = isMetal ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = isMetal ? 2.5 : 2.1;
+      ctx.beginPath();
+      ctx.arc(-6, -15, 11.5, Math.PI * 1.12, Math.PI * 1.68);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /*************************************************************************
+     * 4. HYPER-REALISTIC ARCADE CLAW & CHUTE PHYSICS ENGINE
+     *************************************************************************/
+    const WORLD_W = 800;
+    const WORLD_H = 500;
+    const FLOOR_Y = 446;
+
+    // Physical Acrylic Partition & Chute Shaft Coordinates
+    const WALL_X = 185;               // Transparent acrylic divider X
+    const WALL_TOP_Y = FLOOR_Y - 118; // Top rounded edge of acrylic wall (y = 328)
+    const WALL_HALF_T = 5.5;          // Acrylic plate thickness
+    const CHUTE_CENTER_X = 102;       // Center of open drop shaft
+    const SENSOR_Y = FLOOR_Y + 14;    // Infrared laser prize detection line
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let currentMachineId = 'kitty';
+    let payoutMode = false; // false = Skill/Physics, true = 1/10th Harsh Probability
+    let tries = 0;
+    let wins = 0;
+    let credits = 2; // Start with 2 free demo plays, then 1,000원 = 2판
+    let totalSpent = 0;
+    let dolls = [];
+    let visualEffects = []; // Spark rings / floating feedback labels
+    let collectedIds = new Set();
+
+    // Play Timer, Tilt & Skill States
+    let playTimer = 30.0;
+    let roundActive = false;
+    let skillArmed = false;
+    let skillCooldown = 0;
+    let shakeCooldown = 0;
+    let cabinetShakeTimer = 0;
+    let tiltMeter = 0;          // 0..100% — hits 100% -> TILT lockout!
+    let tiltLockTimer = 0;      // Seconds controls locked
+    let sensorFlashTimer = 0;   // Flashes green when doll crosses IR laser
+    let winModalQueue = [];     // Supports 1타 2피 multi-doll wins cleanly!
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('claw_dex_v1') || '[]');
+      collectedIds = new Set(saved);
+      const savedSpend = Number(localStorage.getItem('claw_total_spent_v1') || '0');
+      if (Number.isFinite(savedSpend) && savedSpend >= 0) totalSpent = savedSpend;
+    } catch (e) {
+      collectedIds = new Set();
+      totalSpent = 0;
+    }
+
+    const keys = { left: false, right: false };
+
+    const claw = {
+      x: 420,
+      y: 78,
+      openAngle: 0.48,
+      state: 'IDLE', // IDLE | DESCENDING | CLOSING | ASCENDING | TOP_JOLT | MOVING_TO_CHUTE | OPENING
+      pickVoltage: 0,      // Stage 1 closing voltage (0..48V)
+      carryVoltage: 0,     // Stage 2 ascending/carry voltage
+      currentVoltage: 0,   // Live voltage display
+      doubleTapped: false, // 2단 칼타이밍 triggered during descent
+      grabbedDoll: null,
+      grabOffsetX: 0,
+      slipOffsetY: 0,      // Continuous downward slip between prongs
+      tagHooked: false,
+      joltTimer: 0,
+      sway: 0,
+      swayVel: 0
+    };
+
+    function addFloatingFX(x, y, text, color = '#fde047', ring = false) {
+      visualEffects.push({ x, y, text, color, ring, age: 0, life: 1.05 });
+    }
+
+    function syncEconomyUI() {
+      document.getElementById('creditsDisplay').textContent = credits;
+      document.getElementById('totalSpentDisplay').textContent = `${totalSpent.toLocaleString('ko-KR')}원`;
+    }
+
+    function updateTelemetryHUD() {
+      // 7-Segment Timer
+      const timerEl = document.getElementById('timerLedDisplay');
+      timerEl.textContent = playTimer.toFixed(1).padStart(4, '0');
+      timerEl.className = `led-digits text-sm sm:text-base font-extrabold tracking-wider ${
+        playTimer <= 7 && roundActive ? 'text-rose-500 animate-pulse' : 'text-red-400'
+      }`;
+
+      // Solenoid Voltage Meter
+      const v = claw.currentVoltage;
+      const pct = Math.min(100, Math.max(0, (v / 48) * 100));
+      document.getElementById('voltageValueText').textContent = `${v.toFixed(1)}V`;
+      document.getElementById('voltageBarFill').style.width = `${pct}%`;
+
+      let stageLabel = 'SOLENOID 대기';
+      if (claw.state === 'CLOSING') stageLabel = claw.doubleTapped ? '⚡2단 칼타이밍MAX' : '1단 집기전압';
+      else if (claw.state === 'ASCENDING') stageLabel = claw.tagHooked ? '⚡태그 걸림 LOCK' : '2단 상승전압';
+      else if (claw.state === 'TOP_JOLT' || claw.state === 'MOVING_TO_CHUTE') stageLabel = '2단 이송전압';
+      document.getElementById('voltageStageLabel').textContent = stageLabel;
+
+      // Tilt gauge mini label
+      document.getElementById('tiltWarnMini').textContent = `${Math.round(tiltMeter)}%`;
+    }
+
+    function insertCoin1000() {
+      SoundFX.coinInsert();
+      totalSpent += 1000;
+      credits += 2;
+      try {
+        localStorage.setItem('claw_total_spent_v1', String(totalSpent));
+      } catch (e) {}
+      syncEconomyUI();
+      showToast('🪙 1,000원 투입! 2판 충전됨 (총 지출 ' + totalSpent.toLocaleString('ko-KR') + '원)');
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const el = document.getElementById('statusToast');
+      if (!el) return;
+      el.textContent = message;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    function armTagSkill() {
+      if (tiltLockTimer > 0) return;
+      if (skillCooldown > 0 || claw.state !== 'IDLE') return;
+      skillArmed = !skillArmed;
+      SoundFX.skillReady();
+      const btn = document.getElementById('btnSkillSnag');
+      btn.classList.toggle('ring-4', skillArmed);
+      btn.classList.toggle('ring-amber-300', skillArmed);
+      showToast(skillArmed ? '⚡ 태그스킬 장전! 다음 하강 시 태그 고리 조준 반경 대폭 확대' : '⚡ 태그스킬 해제');
+    }
+
+    function triggerCabinetShake() {
+      if (tiltLockTimer > 0) return;
+      if (shakeCooldown > 0) return;
+      shakeCooldown = 1.4;
+      cabinetShakeTimer = 0.35;
+      tiltMeter = Math.min(100, tiltMeter + 38);
+      SoundFX.shake();
+
+      // Check TILT sensor overload
+      if (tiltMeter >= 100) {
+        tiltLockTimer = 3.2;
+        SoundFX.tiltAlarm();
+        document.getElementById('tiltAlarmOverlay').classList.remove('hidden');
+        document.getElementById('tiltAlarmOverlay').classList.add('flex');
+        // Tilt emergency drops grabbed doll!
+        if (claw.grabbedDoll) {
+          claw.grabbedDoll = null;
+          claw.tagHooked = false;
+          claw.openAngle = 0.48;
+        }
+        showToast('🚨 TILT 센서 작동! 과도한 흔들기로 집게 전원이 일시 차단됩니다!');
+        return;
+      }
+
+      claw.swayVel += (Math.random() > 0.5 ? 1 : -1) * 4.5;
+      for (const d of dolls) {
+        if (d.captured || d === claw.grabbedDoll) continue;
+        const dirToChute = d.x > WALL_X + 20 ? -1 : 1;
+        d.vx += dirToChute * (45 + Math.random() * 55);
+        d.vy -= 45 + Math.random() * 48;
+        d.vAngle += (Math.random() - 0.5) * 3.2;
+        d.squishX = 1.12;
+        d.squishY = 0.88;
+      }
+      showToast(`🫨 기체 흔들기! (TILT 센서 ${Math.round(tiltMeter)}% · 100% 도달 시 경고)`);
+    }
+
+    function spawnDolls() {
+      const m = MACHINES[currentMachineId];
+      dolls = [];
+      const count = 24;
+      for (let i = 0; i < count; i++) {
+        const template = m.dolls[i % m.dolls.length];
+        const col = i % 6;
+        const layer = Math.floor(i / 6);
+        // Stack neatly to the right of the acrylic divider (x = 225..750), with top dolls near the acrylic rim!
+        const x = 224 + col * 94 + (Math.random() - 0.5) * 28;
+        const y = FLOOR_Y - 26 - layer * 43 - (Math.random() * 10);
+        dolls.push({
+          ...template,
+          uid: `${template.id}_${i}_${Date.now()}`,
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 18,
+          vy: 0,
+          radius: 26,
+          angle: (Math.random() - 0.5) * 0.45,
+          vAngle: 0,
+          tagAngle: (Math.random() - 0.5) * 0.55,
+          squishX: 1,
+          squishY: 1,
+          inChute: false,
+          captured: false
+        });
+      }
+    }
+
+    function handleDropOrDoubleTap() {
+      if (tiltLockTimer > 0) return;
+
+      // 2단 칼타이밍 집기 (Second press while descending!)
+      if (claw.state === 'DESCENDING' && !claw.doubleTapped) {
+        claw.doubleTapped = true;
+        // Check proximity to nearest doll for "PERFECT" vs "EARLY" snap
+        let minDist = 999;
+        for (const d of dolls) {
+          if (d.captured) continue;
+          const dist = Math.hypot(d.x - claw.x, d.y - (claw.y + 42));
+          if (dist < minDist) minDist = dist;
+        }
+
+        claw.state = 'CLOSING';
+        const btnDrop = document.getElementById('btnDrop');
+        btnDrop.innerHTML = '⬇ 집게 뽑기';
+
+        if (minDist < 64) {
+          SoundFX.doubleTapPerfect();
+          claw.pickVoltage = Math.min(48, claw.pickVoltage + 9.5);
+          claw.carryVoltage = Math.min(44, claw.carryVoltage + 8.5);
+          addFloatingFX(claw.x, claw.y + 38, '⚡ 2단 칼타이밍 PERFECT! (+22% 악력)', '#38bdf8', true);
+          showToast('⚡ 2단 칼타이밍 집기 성공! 솔레노이드 초기 악력 +22% 증폭!');
+        } else {
+          SoundFX.snap();
+          addFloatingFX(claw.x, claw.y + 38, '허공 2단 집기!', '#cbd5e1', true);
+          showToast('집게 수동 정지 & 집기 작동!');
+        }
+        return;
+      }
+
+      if (claw.state !== 'IDLE') return;
+
+      if (credits <= 0) {
+        SoundFX.slip();
+        showToast('🪙 판수가 부족해요! 1,000원 투입구(2판)를 눌러주세요.');
+        return;
+      }
+
+      // Consume 1 credit and start Descent
+      credits -= 1;
+      roundActive = false;
+      playTimer = 30.0;
+      syncEconomyUI();
+      SoundFX.coin();
+      tries += 1;
+      document.getElementById('triesDisplay').textContent = tries;
+
+      // Realistic 2-Stage Solenoid Voltage Configuration
+      if (payoutMode) {
+        const roll = Math.random();
+        const isSuperLucky = tries % 10 === 0 && roll < 0.25;
+        const isBaseLucky = roll < 0.035;
+        if (isSuperLucky || isBaseLucky) {
+          claw.pickVoltage = 45.0;
+          claw.carryVoltage = 39.5;
+          showToast('🔥 극악 확률 돌파! 45V 강전압 솔레노이드 공급!');
+        } else {
+          claw.pickVoltage = 31.0;  // Looks like it grabs at the bottom...
+          claw.carryVoltage = 12.5; // ...then drops voltage sharply on ascent!
+          showToast('⚠️ 극악 확률 모드 (이송 전압 약함) · 칼타이밍 & 태그 걸기를 노리세요!');
+        }
+      } else {
+        claw.pickVoltage = skillArmed ? 44.5 : 37.5;
+        claw.carryVoltage = skillArmed ? 36.5 : 24.5;
+        showToast('하강 중! 인형에 닿기 직전 [뽑기/Space]를 한 번 더 누르면 ⚡2단 칼타이밍!');
+      }
+
+      claw.doubleTapped = false;
+      claw.state = 'DESCENDING';
+      claw.grabbedDoll = null;
+      claw.slipOffsetY = 0;
+      claw.tagHooked = false;
+      claw.openAngle = 0.66;
+
+      document.getElementById('btnDrop').innerHTML = '⚡ 2단 칼타이밍!';
+    }
+
+    function getDollTagWorldPos(d) {
+      const cos = Math.cos(d.angle);
+      const sin = Math.sin(d.angle);
+      const localX = 22;
+      const localY = -12;
+      return {
+        x: d.x + localX * cos - localY * sin,
+        y: d.y + localX * sin + localY * cos
+      };
+    }
+
+    function triggerPrizeWin(doll) {
+      if (doll.captured) return;
+      doll.captured = true;
+      sensorFlashTimer = 0.85;
+      wins += 1;
+      document.getElementById('winsDisplay').textContent = wins;
+      SoundFX.win();
+      addFloatingFX(CHUTE_CENTER_X, FLOOR_Y - 25, `🎉 ${doll.name} 획득!`, '#4ade80', true);
+
+      const isNew = !collectedIds.has(doll.id);
+      collectedIds.add(doll.id);
+      try {
+        localStorage.setItem('claw_dex_v1', JSON.stringify(Array.from(collectedIds)));
+      } catch (e) {}
+      updateDexBadge();
+
+      winModalQueue.push({ doll, isNew });
+      if (document.getElementById('winModal').classList.contains('hidden')) {
+        presentNextWinModal();
+      }
+    }
+
+    function presentNextWinModal() {
+      if (winModalQueue.length === 0) return;
+      const { doll, isNew } = winModalQueue.shift();
+
+      document.getElementById('winHeaderTag').textContent =
+        winModalQueue.length > 0 ? `🎉 연속 획득! (남은 인형 +${winModalQueue.length}개)` : '🎉 적외선 배출 센서 감지! 뽑기 성공!';
+      document.getElementById('winDollName').textContent = doll.name;
+      document.getElementById('winDollDesc').textContent = doll.desc;
+      document.getElementById('winNewBadge').classList.toggle('hidden', !isNew);
+
+      const pCanvas = document.getElementById('winPreviewCanvas');
+      const pCtx = pCanvas.getContext('2d');
+      pCtx.clearRect(0, 0, 128, 128);
+      pCtx.save();
+      pCtx.translate(64, 68);
+      drawDollVector(pCtx, doll.id, 46);
+      pCtx.restore();
+
+      const modal = document.getElementById('winModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function updatePhysics(dt) {
+      // Cooldowns & Timers
+      if (skillCooldown > 0) {
+        skillCooldown = Math.max(0, skillCooldown - dt);
+        document.getElementById('skillCooldownLabel').textContent = `${skillCooldown.toFixed(1)}s`;
+      } else {
+        document.getElementById('skillCooldownLabel').textContent = skillArmed ? 'ARMED' : 'READY';
+      }
+      if (shakeCooldown > 0) shakeCooldown = Math.max(0, shakeCooldown - dt);
+      if (cabinetShakeTimer > 0) cabinetShakeTimer = Math.max(0, cabinetShakeTimer - dt);
+      if (sensorFlashTimer > 0) sensorFlashTimer = Math.max(0, sensorFlashTimer - dt);
+
+      // Decay Tilt Meter gradually
+      if (tiltLockTimer > 0) {
+        tiltLockTimer = Math.max(0, tiltLockTimer - dt);
+        if (tiltLockTimer === 0) {
+          tiltMeter = 35;
+          document.getElementById('tiltAlarmOverlay').classList.add('hidden');
+          document.getElementById('tiltAlarmOverlay').classList.remove('flex');
+        }
+      } else if (tiltMeter > 0) {
+        tiltMeter = Math.max(0, tiltMeter - 14 * dt);
+      }
+
+      // 30-Second Arcade Play Timer when player begins moving gantry
+      if (claw.state === 'IDLE' && roundActive && credits > 0) {
+        playTimer = Math.max(0, playTimer - dt);
+        if (playTimer <= 0) {
+          showToast('⏰ 제한시간 30초 경과! 자동 하강합니다!');
+          handleDropOrDoubleTap();
+        }
+      }
+
+      // Visual Joystick Tilt Sync
+      const joyEl = document.getElementById('visualJoystick');
+      if (joyEl) {
+        const tiltDeg = keys.left && tiltLockTimer === 0 ? -24 : (keys.right && tiltLockTimer === 0 ? 24 : 0);
+        joyEl.style.transform = `rotate(${tiltDeg}deg)`;
+      }
+
+      // Claw Gantry Horizontal Movement + Swing Momentum
+      if (claw.state === 'IDLE' && tiltLockTimer === 0) {
+        const speed = 265;
+        if (keys.left) {
+          if (credits > 0) roundActive = true;
+          claw.x = Math.max(88, claw.x - speed * dt);
+          claw.swayVel += 2.4 * dt;
+          SoundFX.motorHum(152);
+        }
+        if (keys.right) {
+          if (credits > 0) roundActive = true;
+          claw.x = Math.min(WORLD_W - 68, claw.x + speed * dt);
+          claw.swayVel -= 2.4 * dt;
+          SoundFX.motorHum(162);
+        }
+      }
+
+      // Realistic Pendulum Sway
+      const loadMass = claw.grabbedDoll ? claw.grabbedDoll.mass : 0.4;
+      claw.swayVel += (-claw.sway * (19 / Math.sqrt(loadMass))) * dt;
+      claw.swayVel *= 0.925;
+      claw.sway += claw.swayVel * dt;
+
+      const swayOffsetX = Math.sin(claw.sway) * 26;
+      const clawCenterX = claw.x + swayOffsetX;
+      const clawTipY = claw.y + 44;
+
+      /* ================= CLAW STATE MACHINE ================= */
+      if (claw.state === 'DESCENDING') {
+        claw.currentVoltage = 14.0;
+        claw.y += 225 * dt;
+        SoundFX.motorHum(128);
+
+        // Physical prong push / nudge on dolls while descending ("집게로 밀어 넘기기")
+        const leftProngX = clawCenterX - 18 - claw.openAngle * 24;
+        const rightProngX = clawCenterX + 18 + claw.openAngle * 24;
+        let hitDoll = null;
+
+        for (const d of dolls) {
+          if (d.captured) continue;
+          // Center head collision stops descent
+          if (Math.hypot(d.x - clawCenterX, d.y - (claw.y + 38)) < d.radius + 9) {
+            hitDoll = d;
+          }
+          // Prong tips physically push off-center dolls sideways!
+          [leftProngX, rightProngX].forEach((px) => {
+            const dx = d.x - px;
+            const dy = d.y - clawTipY;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 0 && dist < d.radius + 6) {
+              d.vx += (dx / dist) * 180 * dt;
+              d.vy += 45 * dt;
+              d.squishX = 0.93;
+              d.squishY = 1.07;
+            }
+          });
+        }
+
+        // Prevent descending straight onto the acrylic partition edge
+        const hitsAcrylicTop = Math.abs(clawCenterX - WALL_X) < 22 && clawTipY >= WALL_TOP_Y - 4;
+        const maxFloorY = clawCenterX < WALL_X - 24 ? FLOOR_Y - 25 : FLOOR_Y - 54;
+
+        if (hitDoll || hitsAcrylicTop || claw.y >= maxFloorY) {
+          claw.state = 'CLOSING';
+          document.getElementById('btnDrop').innerHTML = '⬇ 집게 뽑기';
+          SoundFX.snap();
+          if (hitsAcrylicTop) {
+            claw.swayVel += (clawCenterX < WALL_X ? -1 : 1) * 2.5;
+          }
+        }
+      }
+
+      else if (claw.state === 'CLOSING') {
+        // Stage 1: High Closing / Pick Voltage
+        claw.currentVoltage = claw.pickVoltage;
+        claw.openAngle = Math.max(0.08, claw.openAngle - 2.45 * dt);
+
+        if (claw.openAngle <= 0.095) {
+          let best = null;
+          let bestDist = 52;
+          for (const d of dolls) {
+            if (d.captured) continue;
+            const dist = Math.hypot(d.x - clawCenterX, d.y - (claw.y + 44));
+            if (dist < bestDist) {
+              bestDist = dist;
+              best = d;
+            }
+          }
+
+          if (best) {
+            // Check physical prong proximity to the doll's gold tag eyelet
+            const tagPos = getDollTagWorldPos(best);
+            const leftTipX = clawCenterX - 22;
+            const rightTipX = clawCenterX + 22;
+            const tipDistToTag = Math.min(
+              Math.hypot(tagPos.x - leftTipX, tagPos.y - clawTipY),
+              Math.hypot(tagPos.x - rightTipX, tagPos.y - clawTipY),
+              Math.hypot(tagPos.x - clawCenterX, tagPos.y - clawTipY)
+            );
+            const hookThreshold = (skillArmed ? 42 : 19) + (claw.doubleTapped ? 7 : 0);
+            claw.tagHooked = tipDistToTag < hookThreshold;
+
+            if (skillArmed) {
+              skillArmed = false;
+              skillCooldown = 6.0;
+              document.getElementById('btnSkillSnag').classList.remove('ring-4', 'ring-amber-300');
+            }
+
+            claw.grabbedDoll = best;
+            claw.grabOffsetX = (best.x - clawCenterX) * 0.65;
+            claw.slipOffsetY = 0;
+
+            // Squish plushie when clamped by prongs!
+            best.squishX = 0.84;
+            best.squishY = 1.15;
+
+            if (claw.tagHooked) {
+              SoundFX.doubleTapPerfect();
+              addFloatingFX(tagPos.x, tagPos.y - 10, '⚡ 태그 고리 걸기 성공!!', '#fde047', true);
+              showToast('⚡ 인형 태그(라벨 구멍)에 집게 발톱이 정확히 걸렸습니다!');
+            }
+          } else if (skillArmed) {
+            skillArmed = false;
+            skillCooldown = 6.0;
+            document.getElementById('btnSkillSnag').classList.remove('ring-4', 'ring-amber-300');
+          }
+          claw.state = 'ASCENDING';
+        }
+      }
+
+      else if (claw.state === 'ASCENDING') {
+        // Smooth transition from Stage 1 Pick Voltage -> Stage 2 Carry Voltage
+        claw.currentVoltage += (claw.carryVoltage - claw.currentVoltage) * Math.min(1, dt * 3.8);
+        claw.y -= 172 * dt;
+        SoundFX.motorHum(175);
+
+        if (claw.grabbedDoll) {
+          const d = claw.grabbedDoll;
+          if (!claw.tagHooked) {
+            // Continuous Force Balance: Grip Friction vs (Mass * Gravity + Off-Center Torque + Swing Force)
+            const gripForce = (claw.currentVoltage / 48) * 1.32;
+            const offCenterTorque = Math.abs(claw.grabOffsetX) / 48;
+            const swingLoad = Math.abs(claw.swayVel) * 0.08;
+            const loadDemand = d.mass * 0.66 + offCenterTorque * 0.45 + swingLoad;
+
+            // Off-center torque tilts doll inside claw
+            d.angle += claw.grabOffsetX * 0.04 * dt;
+
+            if (gripForce < loadDemand) {
+              // Gradual realistic downward slip through prongs!
+              const slipSpeed = (loadDemand - gripForce) * 58;
+              claw.slipOffsetY += slipSpeed * dt;
+              claw.openAngle = Math.min(0.32, 0.09 + claw.slipOffsetY * 0.008);
+
+              if (claw.slipOffsetY > 24) {
+                SoundFX.slip();
+                showToast('😱 2단 이송 전압 전환 중 무게중심이 쏠려 미끄러졌습니다!');
+                // Impart pendulum swing velocity upon release!
+                d.vx = claw.swayVel * 95 + claw.grabOffsetX * 2.4;
+                d.vy = -35;
+                d.vAngle = claw.grabOffsetX * 0.14;
+                claw.grabbedDoll = null;
+              }
+            }
+          }
+        }
+
+        // Hit Upper Gantry Limit Switch -> Stage 2 Top-Stop Mechanical Jolt!
+        if (claw.y <= 78) {
+          claw.y = 78;
+          SoundFX.topClunk();
+          claw.joltTimer = 0.22;
+          claw.swayVel += (Math.random() - 0.5) * 2.4;
+
+          if (claw.grabbedDoll && !claw.tagHooked) {
+            const d = claw.grabbedDoll;
+            const holdMargin = (claw.carryVoltage / 48) * 1.28 - (d.mass * 0.68 + Math.abs(claw.grabOffsetX) / 85);
+            // Mechanical top clunk shock test!
+            if (holdMargin < 0.06) {
+              claw.slipOffsetY += 14;
+              if (claw.slipOffsetY > 22 || holdMargin < -0.05) {
+                SoundFX.slip();
+                addFloatingFX(clawCenterX, claw.y + 52, '💥 상단 리미트 반동 이탈!', '#fb7185', false);
+                showToast('💥 상단 도달 철컥 반동에 인형이 버티지 못하고 떨어집니다!');
+                d.vx = claw.swayVel * 115 + (claw.x > WALL_X ? -45 : 0);
+                d.vy = 25;
+                d.vAngle = (Math.random() - 0.5) * 4;
+                claw.grabbedDoll = null;
+              }
+            }
+          }
+          claw.state = 'TOP_JOLT';
+        }
+      }
+
+      else if (claw.state === 'TOP_JOLT') {
+        claw.joltTimer -= dt;
+        if (claw.joltTimer <= 0) {
+          // Even if empty, real Korean arcade claws return to home/chute or open
+          claw.state = claw.grabbedDoll ? 'MOVING_TO_CHUTE' : 'OPENING';
+        }
+      }
+
+      else if (claw.state === 'MOVING_TO_CHUTE') {
+        claw.currentVoltage = claw.carryVoltage;
+        const dx = CHUTE_CENTER_X - claw.x;
+        if (Math.abs(dx) > 4) {
+          claw.x += Math.sign(dx) * 195 * dt;
+          claw.swayVel += -Math.sign(dx) * 0.55 * dt;
+          SoundFX.motorHum(158);
+
+          // Slight chance of mid-transit slip if already hanging by a thread (slipOffsetY > 17)
+          if (claw.grabbedDoll && !claw.tagHooked && claw.slipOffsetY > 17) {
+            claw.slipOffsetY += 14 * dt;
+            if (claw.slipOffsetY > 26) {
+              const d = claw.grabbedDoll;
+              SoundFX.slip();
+              d.vx = -85 + claw.swayVel * 90; // Carries leftward momentum toward acrylic wall/chute!
+              d.vy = 10;
+              claw.grabbedDoll = null;
+              showToast('😮 이송 중 아슬아슬하게 낙하! 칸막이를 넘어갈까?!');
+            }
+          }
+        } else {
+          claw.x = CHUTE_CENTER_X;
+          claw.state = 'OPENING';
+        }
+      }
+
+      else if (claw.state === 'OPENING') {
+        claw.currentVoltage = 0;
+        claw.openAngle = Math.min(0.48, claw.openAngle + 2.4 * dt);
+
+        // Release doll physically under gravity (NO mid-air instant teleport win!)
+        if (claw.grabbedDoll && claw.openAngle > 0.22) {
+          const released = claw.grabbedDoll;
+          released.vx = claw.swayVel * 85;
+          released.vy = 20;
+          released.vAngle = claw.swayVel * 1.5;
+          claw.grabbedDoll = null;
+          claw.tagHooked = false;
+        }
+
+        if (claw.openAngle >= 0.47) {
+          claw.state = 'IDLE';
+          playTimer = 30.0;
+          roundActive = false;
+        }
+      }
+
+      // Sync Grabbed Doll Position & Spring Squish while held
+      if (claw.grabbedDoll) {
+        const joltY = claw.state === 'TOP_JOLT' ? Math.sin(claw.joltTimer * 55) * 4 : 0;
+        claw.grabbedDoll.x = claw.x + Math.sin(claw.sway) * 28 + claw.grabOffsetX * 0.55;
+        claw.grabbedDoll.y = claw.y + 48 + claw.slipOffsetY + joltY;
+        claw.grabbedDoll.angle = claw.sway * 0.65 + claw.grabOffsetX * 0.012;
+        claw.grabbedDoll.squishX += (0.89 - claw.grabbedDoll.squishX) * 10 * dt;
+        claw.grabbedDoll.squishY += (1.11 - claw.grabbedDoll.squishY) * 10 * dt;
+      }
+
+      /* ================= FREE DOLL RIGID + SOFT-BODY & CHUTE PHYSICS ================= */
+      for (let i = 0; i < dolls.length; i++) {
+        const d = dolls[i];
+        if (d.captured) continue;
+
+        if (d !== claw.grabbedDoll) {
+          // Recover soft-body plushie squish back to 1.0
+          d.squishX += (1 - d.squishX) * 11 * dt;
+          d.squishY += (1 - d.squishY) * 11 * dt;
+
+          // Gravity & rotational velocity
+          d.vy += 690 * dt;
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          d.angle += d.vAngle * dt;
+          d.vx *= 0.985;
+          d.vAngle *= 0.94;
+
+          // 1) Left Cabinet Outer Wall (x = 26) & Right Outer Wall (x = WORLD_W - 26)
+          if (d.x - d.radius < 26) {
+            d.x = 26 + d.radius;
+            d.vx = Math.abs(d.vx) * 0.42;
+          }
+          if (d.x + d.radius > WORLD_W - 26) {
+            d.x = WORLD_W - 26 - d.radius;
+            d.vx = -Math.abs(d.vx) * 0.42;
+          }
+
+          // 2) Transparent Acrylic Partition Wall at x = WALL_X (y from WALL_TOP_Y to WORLD_H)
+          // Rounded top edge collision (allows dolls to teeter and roll over into the chute!)
+          if (d.y < WALL_TOP_Y) {
+            const dxTop = d.x - WALL_X;
+            const dyTop = d.y - WALL_TOP_Y;
+            const distTop = Math.hypot(dxTop, dyTop);
+            const minTopDist = d.radius + WALL_HALF_T;
+            if (distTop > 0 && distTop < minTopDist) {
+              const nx = dxTop / distTop;
+              const ny = dyTop / distTop;
+              const overlap = minTopDist - distTop;
+              d.x += nx * overlap;
+              d.y += ny * overlap;
+              // Bounce & roll torque over the acrylic lip!
+              const vn = d.vx * nx + d.vy * ny;
+              if (vn < 0) {
+                d.vx -= 1.32 * vn * nx;
+                d.vy -= 1.32 * vn * ny;
+              }
+              d.vAngle += nx * 3.8 * dt * 25;
+              d.squishX = 1.08;
+              d.squishY = 0.92;
+            }
+          } else {
+            // Vertical faces of acrylic partition (separates Drop Chute Shaft vs Playfield)
+            const minSideDist = d.radius + WALL_HALF_T;
+            if (d.x >= WALL_X && d.x - WALL_X < minSideDist) {
+              d.x = WALL_X + minSideDist;
+              d.vx = Math.abs(d.vx) * 0.38;
+            } else if (d.x < WALL_X && WALL_X - d.x < minSideDist) {
+              d.x = WALL_X - minSideDist;
+              d.vx = -Math.abs(d.vx) * 0.38;
+            }
+          }
+
+          // 3) Playfield Floor Deck ONLY exists to the RIGHT of WALL_X!
+          // To the LEFT of WALL_X is the open Prize Chute Shaft!
+          if (d.x > WALL_X) {
+            if (d.y + d.radius > FLOOR_Y) {
+              if (d.vy > 95) {
+                SoundFX.plushThud(d.vy / 220);
+                d.squishX = Math.min(1.22, 1 + d.vy / 1100);
+                d.squishY = Math.max(0.8, 1 - d.vy / 1300);
+              }
+              d.y = FLOOR_Y - d.radius;
+              d.vy *= -0.18;
+              d.vx *= 0.84;
+              d.vAngle = d.vx * 0.018;
+            }
+          } else {
+            // Inside the open Prize Chute Drop Shaft!
+            // Crosses Infrared Laser Beam at y = SENSOR_Y -> REAL PHYSICAL WIN!
+            if (d.y >= SENSOR_Y && !d.inChute) {
+              d.inChute = true;
+              triggerPrizeWin(d);
+            }
+          }
+        }
+      }
+
+      // Doll-to-Doll Soft Plush Collisions & Angular Rolling
+      for (let i = 0; i < dolls.length; i++) {
+        const d = dolls[i];
+        if (d.captured || d === claw.grabbedDoll) continue;
+        for (let j = i + 1; j < dolls.length; j++) {
+          const o = dolls[j];
+          if (o.captured || o === claw.grabbedDoll) continue;
+          const dx = o.x - d.x;
+          const dy = o.y - d.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = d.radius + o.radius - 5;
+          if (dist > 0 && dist < minDist) {
+            const overlap = (minDist - dist) * 0.52;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            d.x -= nx * overlap;
+            d.y -= ny * overlap;
+            o.x += nx * overlap;
+            o.y += ny * overlap;
+
+            // Relative velocity damping + rotational roll off adjacent dolls
+            const rvx = o.vx - d.vx;
+            const rvy = o.vy - d.vy;
+            const sepVel = rvx * nx + rvy * ny;
+            if (sepVel < 0) {
+              const imp = -sepVel * 0.32;
+              d.vx -= nx * imp;
+              d.vy -= ny * imp;
+              o.vx += nx * imp;
+              o.vy += ny * imp;
+              d.vAngle -= nx * imp * 0.015;
+              o.vAngle += nx * imp * 0.015;
+            }
+          }
+        }
+      }
+
+      // Update Floating Sparks & Labels
+      for (let i = visualEffects.length - 1; i >= 0; i--) {
+        visualEffects[i].age += dt;
+        if (visualEffects[i].age >= visualEffects[i].life) {
+          visualEffects.splice(i, 1);
+        }
+      }
+
+      updateTelemetryHUD();
+    }
+
+    /*************************************************************************
+     * 5. 3D PERSPECTIVE CABINET, ACRYLIC CHUTE, IR SENSOR & 3-PRONG CLAW RENDERER
+     *************************************************************************/
+    function renderScene() {
+      const m = MACHINES[currentMachineId];
+      ctx.save();
+      if (cabinetShakeTimer > 0) {
+        const mag = cabinetShakeTimer * 24;
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
+
+      // 1) Outer Cabinet Depth Background
+      const bg = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+      bg.addColorStop(0, m.bgTop);
+      bg.addColorStop(1, m.bgBottom);
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      // 2) 3D Perspective Recessed Back Panel & Side Walls
+      const INSET_X = 56;
+      const INSET_TOP = 46;
+      const INSET_BOT = FLOOR_Y - 26;
+
+      // Left & Right Perspective Side Walls
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(INSET_X, INSET_TOP);
+      ctx.lineTo(INSET_X, INSET_BOT); ctx.lineTo(0, FLOOR_Y);
+      ctx.closePath(); ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(WORLD_W, 0); ctx.lineTo(WORLD_W - INSET_X, INSET_TOP);
+      ctx.lineTo(WORLD_W - INSET_X, INSET_BOT); ctx.lineTo(WORLD_W, FLOOR_Y);
+      ctx.closePath(); ctx.fill();
+
+      // Recessed Back Wall Frame + Stripes
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(INSET_X, INSET_TOP, WORLD_W - INSET_X * 2, INSET_BOT - INSET_TOP, 8);
+      ctx.clip();
+      ctx.fillStyle = m.wallStripe;
+      for (let x = INSET_X; x < WORLD_W - INSET_X; x += 56) {
+        ctx.fillRect(x, INSET_TOP, 24, INSET_BOT - INSET_TOP);
+      }
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(INSET_X, INSET_TOP, WORLD_W - INSET_X * 2, INSET_BOT - INSET_TOP);
+
+      // 3) Overhead Warm Arcade LED Tube Lights + Volumetric Beams
+      ctx.save();
+      [250, 480, 680].forEach((lx) => {
+        // LED physical tube fixture
+        ctx.fillStyle = '#fffbeb';
+        ctx.shadowColor = '#fef08a';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.roundRect(lx - 48, 8, 96, 6, 3);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        const beam = ctx.createRadialGradient(lx, 14, 10, lx, 280, 270);
+        beam.addColorStop(0, 'rgba(255, 255, 240, 0.25)');
+        beam.addColorStop(0.55, 'rgba(255, 255, 240, 0.06)');
+        beam.addColorStop(1, 'rgba(255, 255, 240, 0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(lx - 45, 14); ctx.lineTo(lx + 45, 14);
+        ctx.lineTo(lx + 185, WORLD_H); ctx.lineTo(lx - 185, WORLD_H);
+        ctx.closePath(); ctx.fill();
+      });
+      ctx.restore();
+
+      // 4) 3D Perspective Playfield Floor Deck (Right of WALL_X) & Dark Prize Chute Shaft (Left of WALL_X)
+      // Dark Drop Chute Interior Shaft
+      const chuteGrad = ctx.createLinearGradient(0, FLOOR_Y - 35, 0, WORLD_H);
+      chuteGrad.addColorStop(0, '#090d16');
+      chuteGrad.addColorStop(1, '#020617');
+      ctx.fillStyle = chuteGrad;
+      ctx.fillRect(18, FLOOR_Y - 22, WALL_X - 18, WORLD_H - (FLOOR_Y - 22));
+
+      // Perspective Playfield Deck (x = WALL_X .. WORLD_W)
+      const deckGrad = ctx.createLinearGradient(0, INSET_BOT, 0, WORLD_H);
+      deckGrad.addColorStop(0, 'rgba(30, 41, 59, 0.55)');
+      deckGrad.addColorStop(0.5, 'rgba(15, 23, 42, 0.85)');
+      deckGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = deckGrad;
+      ctx.beginPath();
+      ctx.moveTo(WALL_X, INSET_BOT);
+      ctx.lineTo(WORLD_W - INSET_X, INSET_BOT);
+      ctx.lineTo(WORLD_W, FLOOR_Y);
+      ctx.lineTo(WORLD_W, WORLD_H);
+      ctx.lineTo(WALL_X, WORLD_H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Front metallic floor trim
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(WALL_X, FLOOR_Y, WORLD_W - WALL_X, 6);
+
+      // 5) Infrared Prize Detection Laser Sensor inside the Drop Chute Shaft!
+      ctx.save();
+      const sensorTriggered = sensorFlashTimer > 0;
+      const beamColor = sensorTriggered ? '#4ade80' : '#ef4444';
+      // Left & Right IR Emitter/Receiver Modules
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(18, SENSOR_Y - 5, 9, 10);
+      ctx.fillRect(WALL_X - 13, SENSOR_Y - 5, 9, 10);
+
+      ctx.strokeStyle = beamColor;
+      ctx.shadowColor = beamColor;
+      ctx.shadowBlur = sensorTriggered ? 16 : 8;
+      ctx.lineWidth = sensorTriggered ? 3.5 : 2;
+      ctx.setLineDash(sensorTriggered ? [] : [6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(27, SENSOR_Y);
+      ctx.lineTo(WALL_X - 13, SENSOR_Y);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.setLineDash([]);
+
+      // Chute Label
+      ctx.fillStyle = sensorTriggered ? '#4ade80' : 'rgba(255,255,255,0.65)';
+      ctx.font = 'bold 11px "JetBrains Mono", "Noto Sans KR", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(sensorTriggered ? '★ SENSOR OK! ★' : 'IR PRIZE SENSOR ↓', CHUTE_CENTER_X, FLOOR_Y + 38);
+      ctx.restore();
+
+      // 6) Render All Plush Dolls (Behind front acrylic glass reflection)
+      for (const d of dolls) {
+        if (d.captured) continue;
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        ctx.rotate(d.angle);
+        drawDollVector(ctx, d.id, d.radius, d.squishX, d.squishY);
+        const isHooked = claw.grabbedDoll === d && claw.tagHooked;
+        drawClothTag(ctx, 16, -8, d.tagAngle, d.tagColor, isHooked);
+        ctx.restore();
+      }
+
+      // 7) Transparent Acrylic Partition Wall (`아크릴 가림막`) at x = WALL_X
+      ctx.save();
+      // Back bevel of 3D chute box
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(22, WALL_TOP_Y + 18);
+      ctx.lineTo(WALL_X, WALL_TOP_Y);
+      ctx.stroke();
+
+      // Front Chute Acrylic Guard Panel (translucent tinted glass look)
+      const frontAcrylic = ctx.createLinearGradient(18, WALL_TOP_Y, WALL_X, WORLD_H);
+      frontAcrylic.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+      frontAcrylic.addColorStop(0.5, 'rgba(226, 232, 240, 0.06)');
+      frontAcrylic.addColorStop(1, 'rgba(148, 163, 184, 0.16)');
+      ctx.fillStyle = frontAcrylic;
+      ctx.fillRect(18, WALL_TOP_Y + 16, WALL_X - 18, FLOOR_Y - (WALL_TOP_Y + 16));
+      ctx.strokeStyle = 'rgba(255,255,255,0.38)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(18, WALL_TOP_Y + 16, WALL_X - 18, FLOOR_Y - (WALL_TOP_Y + 16));
+
+      // Main Vertical Acrylic Partition Plate at WALL_X
+      const plateGrad = ctx.createLinearGradient(WALL_X - WALL_HALF_T, 0, WALL_X + WALL_HALF_T, 0);
+      plateGrad.addColorStop(0, 'rgba(255, 255, 255, 0.65)');
+      plateGrad.addColorStop(0.35, 'rgba(224, 242, 254, 0.25)');
+      plateGrad.addColorStop(0.75, 'rgba(186, 230, 253, 0.35)');
+      plateGrad.addColorStop(1, 'rgba(255, 255, 255, 0.8)');
+      ctx.fillStyle = plateGrad;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(WALL_X - WALL_HALF_T, WALL_TOP_Y, WALL_HALF_T * 2, WORLD_H - WALL_TOP_Y, [6, 6, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+
+      // Chrome corner mounting brackets & bolts on Acrylic Wall
+      ctx.fillStyle = '#cbd5e1';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.2;
+      [WALL_TOP_Y + 26, FLOOR_Y - 22].forEach((by) => {
+        ctx.beginPath();
+        ctx.roundRect(WALL_X - 8, by - 6, 16, 12, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#334155';
+        ctx.beginPath(); ctx.arc(WALL_X - 3.5, by, 1.6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(WALL_X + 3.5, by, 1.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#cbd5e1';
+      });
+      ctx.restore();
+
+      // 8) Overhead Gantry Rail, Rolling Trolley, Steel Hoist Wire & Coiled Power Cord
+      ctx.save();
+      // Stainless Gantry Beam across top
+      const railGrad = ctx.createLinearGradient(0, 16, 0, 30);
+      railGrad.addColorStop(0, '#94a3b8');
+      railGrad.addColorStop(0.5, '#f1f5f9');
+      railGrad.addColorStop(1, '#475569');
+      ctx.fillStyle = railGrad;
+      ctx.fillRect(0, 18, WORLD_W, 11);
+
+      // Rolling Trolley Box at claw.x
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(claw.x - 26, 11, 52, 24, 5);
+      ctx.fill();
+      ctx.stroke();
+      // Trolley rollers
+      ctx.fillStyle = '#eab308';
+      [-16, 16].forEach((wx) => {
+        ctx.beginPath(); ctx.arc(claw.x + wx, 17, 3.5, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Coiled Spiral Power Cord alongside main steel cable
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      const coilLoops = 11;
+      const cableLen = Math.max(20, claw.y - 34);
+      for (let s = 0; s <= 60; s++) {
+        const t = s / 60;
+        const cy = 34 + t * cableLen;
+        const cx = claw.x + 8 + Math.sin(t * coilLoops * Math.PI * 2) * 5.5;
+        if (s === 0) ctx.moveTo(cx, cy);
+        else ctx.lineTo(cx, cy);
+      }
+      ctx.stroke();
+
+      // Main Braided Steel Hoist Cable
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(claw.x, 34);
+      ctx.lineTo(claw.x, claw.y - 14);
+      ctx.stroke();
+      ctx.restore();
+
+      // 9) Articulated 3-Prong Chrome Solenoid Claw Assembly
+      const joltY = claw.state === 'TOP_JOLT' ? Math.sin(claw.joltTimer * 55) * 3.5 : 0;
+      ctx.save();
+      ctx.translate(claw.x, claw.y + joltY);
+      ctx.rotate(claw.sway);
+
+      // Rear 3rd Prong (Subtle 3D depth behind cylinder)
+      ctx.save();
+      ctx.translate(0, 12);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      const rearSpread = claw.openAngle * 14;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(rearSpread * 0.4, 18, 0, 35);
+      ctx.stroke();
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.arc(0, 35, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Central Solenoid Housing Cylinder (Metallic Chrome + Status LED)
+      const cylGrad = ctx.createLinearGradient(-22, 0, 22, 0);
+      cylGrad.addColorStop(0, '#334155');
+      cylGrad.addColorStop(0.35, '#94a3b8');
+      cylGrad.addColorStop(0.55, '#f8fafc');
+      cylGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = cylGrad;
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-21, -16, 42, 26, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Lower linkage collar
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(-15, 7, 30, 8, 3);
+      ctx.fill();
+
+      // Solenoid Voltage Status LED on Carriage
+      let ledColor = '#38bdf8';
+      if (claw.tagHooked) ledColor = '#fde047';
+      else if (claw.currentVoltage >= 36) ledColor = '#4ade80';
+      else if (claw.currentVoltage > 0) ledColor = '#fb7185';
+      ctx.fillStyle = ledColor;
+      ctx.shadowColor = ledColor;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(0, -3, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Articulated Left & Right Front Chrome Prongs + Mechanical Struts
+      [-1, 1].forEach((dir) => {
+        ctx.save();
+        ctx.translate(dir * 14, 11);
+        ctx.rotate(dir * claw.openAngle);
+
+        // Upper mechanical actuator linkage strut
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-dir * 4, -5);
+        ctx.lineTo(dir * 10, 12);
+        ctx.stroke();
+
+        // Main Curved Chrome Arm
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 5.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(dir * 14, 15);
+        ctx.lineTo(dir * 5, 35);
+        ctx.stroke();
+
+        // Inner metallic core line
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(dir * 14, 15);
+        ctx.lineTo(dir * 5, 35);
+        ctx.stroke();
+
+        // Pivot joint bolt
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.arc(dir * 14, 15, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // High-Friction Rubberized Prong Tip Pad
+        const tipCol = skillArmed ? '#38bdf8' : (claw.doubleTapped ? '#facc15' : '#ef4444');
+        ctx.fillStyle = tipCol;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(dir * 4.5, 35.5, 4.8, 3.4, dir * -0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      });
+
+      ctx.restore();
+
+      // 10) Vertical Laser Aiming Guide / Tag Skill Reticle
+      const swayTipX = claw.x + Math.sin(claw.sway) * 26;
+      const swayTipY = claw.y + 44;
+      if (claw.state === 'IDLE') {
+        ctx.save();
+        ctx.strokeStyle = skillArmed ? 'rgba(56, 189, 248, 0.45)' : 'rgba(255, 255, 255, 0.14)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.moveTo(swayTipX, swayTipY);
+        ctx.lineTo(swayTipX, FLOOR_Y);
+        ctx.stroke();
+
+        if (skillArmed) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.arc(swayTipX, swayTipY, 36, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 11) Floating Sparks & Double-Tap / Win Feedback Effects
+      for (const fx of visualEffects) {
+        const p = fx.age / fx.life;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - p);
+        if (fx.ring) {
+          ctx.strokeStyle = fx.color;
+          ctx.lineWidth = 3 * (1 - p);
+          ctx.beginPath();
+          ctx.arc(fx.x, fx.y, 14 + p * 44, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.font = '900 13px "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(fx.text, fx.x + 1, fx.y - p * 32 + 1);
+        ctx.fillStyle = fx.color;
+        ctx.fillText(fx.text, fx.x, fx.y - p * 32);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(canvas.width / WORLD_W, 0, 0, canvas.height / WORLD_H, 0, 0);
+    }
+
+    /*************************************************************************
+     * 6. UI INTERACTION, TABS, WIN MODAL QUEUE & COLLECTION DEX
+     *************************************************************************/
+    function selectMachine(id) {
+      currentMachineId = id;
+      const m = MACHINES[id];
+      document.getElementById('cabinetShell').className = `relative rounded-3xl p-2.5 sm:p-4 border-4 shadow-2xl transition-all duration-300 ${m.shellClass}`;
+      document.getElementById('marqueeBox').setAttribute('style', m.marqueeStyle);
+      document.getElementById('marqueeTitle').textContent = m.marqueeTitle;
+      document.getElementById('marqueeSub').textContent = m.marqueeSub;
+      claw.state = 'IDLE';
+      claw.x = 420;
+      claw.y = 78;
+      claw.openAngle = 0.48;
+      claw.grabbedDoll = null;
+      claw.currentVoltage = 0;
+      playTimer = 30.0;
+      roundActive = false;
+      document.getElementById('btnDrop').innerHTML = '⬇ 집게 뽑기';
+      spawnDolls();
+      renderTabs();
+      showToast(`${m.name} 기계에 입장했어요!`);
+    }
+
+    function renderTabs() {
+      const container = document.getElementById('machineTabs');
+      container.innerHTML = '';
+      Object.values(MACHINES).forEach((m) => {
+        const active = m.id === currentMachineId;
+        const btn = document.createElement('button');
+        btn.className = `arcade-btn px-3 py-2 rounded-2xl text-xs sm:text-sm font-bold border-2 transition-all ${
+          active
+            ? 'bg-white text-slate-900 border-amber-300 shadow-lg scale-[1.02]'
+            : 'bg-slate-800/85 text-slate-300 border-slate-700 hover:bg-slate-700'
+        }`;
+        btn.textContent = m.name;
+        btn.addEventListener('click', () => selectMachine(m.id));
+        container.appendChild(btn);
+      });
+    }
+
+    function updateDexBadge() {
+      document.getElementById('dexCountBadge').textContent = `${collectedIds.size}/48`;
+    }
+
+    function renderDexModal() {
+      const content = document.getElementById('dexContent');
+      content.innerHTML = '';
+      Object.values(MACHINES).forEach((m) => {
+        const unlockedInMachine = m.dolls.filter((d) => collectedIds.has(d.id)).length;
+        const sec = document.createElement('div');
+        sec.innerHTML = `<div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-extrabold text-amber-300">${m.name} (12종)</h3>
+          <span class="text-xs font-bold text-slate-400">${unlockedInMachine} / 12 수집</span>
+        </div>`;
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-2 sm:grid-cols-6 gap-2';
+        m.dolls.forEach((d) => {
+          const unlocked = collectedIds.has(d.id);
+          const card = document.createElement('div');
+          card.className = `rounded-2xl p-2.5 border text-center transition-all ${
+            unlocked ? 'bg-slate-800 border-amber-400/60 shadow-md' : 'bg-slate-950/70 border-slate-800 opacity-55'
+          }`;
+          const c = document.createElement('canvas');
+          c.width = 80;
+          c.height = 80;
+          c.className = 'mx-auto';
+          const cg = c.getContext('2d');
+          cg.save();
+          cg.translate(40, 44);
+          if (!unlocked) cg.filter = 'brightness(0.18) grayscale(1)';
+          drawDollVector(cg, d.id, 30);
+          cg.restore();
+          card.appendChild(c);
+          const label = document.createElement('div');
+          label.className = 'text-[11px] font-bold mt-1 text-white truncate';
+          label.textContent = unlocked ? d.name : '???';
+          card.appendChild(label);
+          grid.appendChild(card);
+        });
+        sec.appendChild(grid);
+        content.appendChild(sec);
+      });
+    }
+
+    // Bind Controls
+    document.getElementById('btnInsertCoin').addEventListener('click', insertCoin1000);
+    document.getElementById('btnSkillSnag').addEventListener('click', armTagSkill);
+    document.getElementById('btnShakeNudge').addEventListener('click', triggerCabinetShake);
+
+    document.getElementById('btnModeToggle').addEventListener('click', () => {
+      payoutMode = !payoutMode;
+      const btn = document.getElementById('btnModeToggle');
+      const hint = document.getElementById('modeHintText');
+      if (payoutMode) {
+        btn.textContent = '🎰 극악 확률 모드 (1/10)';
+        btn.className = 'arcade-btn px-3 py-1.5 rounded-xl text-xs font-bold border bg-rose-600/20 border-rose-400/60 text-rose-300';
+        hint.textContent = '극악 확률 모드: 상승 시 2단 전압이 급감합니다! ⚡2단 칼타이밍 · 태그 걸기 · 칸막이 넘기기가 필수!';
+      } else {
+        btn.textContent = '🎯 실력/물리 모드';
+        btn.className = 'arcade-btn px-3 py-1.5 rounded-xl text-xs font-bold border bg-emerald-600/20 border-emerald-400/60 text-emerald-300';
+        hint.textContent = '하강 중 인형 닿기 직전 버튼 한 번 더! → ⚡2단 칼타이밍 악력 증폭 & 아크릴 칸막이 넘기기 가능!';
+      }
+    });
+
+    document.getElementById('btnSoundToggle').addEventListener('click', () => {
+      SoundFX.enabled = !SoundFX.enabled;
+      document.getElementById('btnSoundToggle').textContent = SoundFX.enabled ? '🔊 효과음 ON' : '🔇 효과음 OFF';
+    });
+
+    document.getElementById('btnOpenDex').addEventListener('click', () => {
+      renderDexModal();
+      const modal = document.getElementById('dexModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+
+    document.getElementById('btnCloseDex').addEventListener('click', () => {
+      const modal = document.getElementById('dexModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+
+    document.getElementById('btnCloseWin').addEventListener('click', () => {
+      const modal = document.getElementById('winModal');
+      if (winModalQueue.length > 0) {
+        presentNextWinModal();
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    });
+
+    document.getElementById('btnRefill').addEventListener('click', () => {
+      spawnDolls();
+      showToast('🔄 인형 24개를 아크릴 칸막이 옆까지 풍성하게 새로 세팅했어요!');
+    });
+
+    document.getElementById('btnDrop').addEventListener('click', handleDropOrDoubleTap);
+
+    const bindHold = (el, key) => {
+      el.addEventListener('mousedown', () => { keys[key] = true; SoundFX.move(); });
+      el.addEventListener('mouseup', () => { keys[key] = false; });
+      el.addEventListener('mouseleave', () => { keys[key] = false; });
+      el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[key] = true; SoundFX.move(); }, { passive: false });
+      el.addEventListener('touchend', () => { keys[key] = false; });
+    };
+    bindHold(document.getElementById('btnLeft'), 'left');
+    bindHold(document.getElementById('btnRight'), 'right');
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if (e.code === 'KeyQ' && !e.repeat) armTagSkill();
+      if (e.code === 'Space' && !e.repeat) {
+        e.preventDefault();
+        handleDropOrDoubleTap();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    });
+
+    // Main Animation Loop
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.04, (now - lastTime) / 1000);
+      lastTime = now;
+      updatePhysics(dt);
+      renderScene();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('load', () => {
+      syncEconomyUI();
+      updateDexBadge();
+      selectMachine('kitty');
+      resizeCanvas();
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>
