@@ -3345,7 +3345,7 @@
       if (claw.grabbedDoll) {
         const d = claw.grabbedDoll;
         d.x = claw.x + Math.sin(claw.sway) * 28;
-        d.y = claw.y + 52 + claw.slipOffset;
+     d.y = claw.y + 58 + claw.slipOffset;
         d.angle = claw.sway * 0.75;
         d.vx = 0;
         d.vy = 0;
@@ -3428,7 +3428,7 @@
           const dx = o.x - d.x;
           const dy = o.y - d.y;
           const dist = Math.hypot(dx, dy);
-          const minDist = d.radius + o.radius - 5;
+         const minDist = d.radius + o.radius - 10;
           if (dist > 0.01 && dist < minDist) {
             const overlap = (minDist - dist) * 0.5;
             const nx = dx / dist;
@@ -3590,7 +3590,7 @@
         const sqY = 1 - d.squish * 0.85;
         drawDollEntity(ctx, d.id, d.radius, sqX, sqY);
         const hooked = claw.grabbedDoll === d && claw.tagHooked;
-        drawClothTag(ctx, 16, -9, d.tagAngle, d.tagColor, hooked, Boolean(d.isVinyl));
+        drawClothTag(ctx, d.radius * 0.62, -d.radius * 0.32, d.tagAngle, d.tagColor, hooked, Boolean(d.isVinyl)); d.tagAngle, d.tagColor, hooked, Boolean(d.isVinyl));
         ctx.restore();
       }
 
@@ -3686,13 +3686,13 @@
       [-1, 1].forEach((dir) => {
         ctx.save();
         ctx.translate(dir * 14, 10);
-        ctx.rotate(dir * claw.openAngle);
+        ctx.rotate(-dir * claw.openAngle);
 
         // Upper Strut + Joint Pin + Curved Chrome Finger
         ctx.strokeStyle = '#f8fafc';
         ctx.lineWidth = 5;
         ctx.lineCap = 'round';
-        ctx.beginPath();
+        ctx.beginPath();x
         ctx.moveTo(0, 0);
         ctx.lineTo(dir * 13, 18);
         ctx.lineTo(dir * 3, 39);
