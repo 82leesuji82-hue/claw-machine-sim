@@ -3068,7 +3068,7 @@
           y: FLOOR_Y - 30 - row * 48 - Math.random() * 12,
           vx: (Math.random() - 0.5) * 18,
           vy: 0,
-          radius: 27,
+          radius: 34,
           angle: (Math.random() - 0.5) * 0.42,
           vAngle: 0,
           squish: 0,
@@ -3238,7 +3238,7 @@
           const tipX = claw.x + Math.sin(claw.sway) * 24;
           const tipY = claw.y + 44;
           let best = null;
-          let bestDist = 56;
+          let bestDist = 66;
           for (const d of dolls) {
             if (d.captured || d.inChute) continue;
             const dist = Math.hypot(d.x - tipX, d.y - tipY);
@@ -3249,8 +3249,8 @@
           }
 
           if (best) {
-            const tagX = best.x + 17;
-            const tagY = best.y - 9;
+            const tagX = best.x + best.radius * 0.62;
+            const tagY = best.y - best.radius * 0.32;
             const tagSnapR = skillArmed ? 46 : claw.doubleTapped ? 34 : 23;
             claw.tagHooked = Math.hypot(tagX - tipX, tagY - tipY) < tagSnapR;
             claw.grabbedDoll = best;
@@ -3590,7 +3590,7 @@
         const sqY = 1 - d.squish * 0.85;
         drawDollEntity(ctx, d.id, d.radius, sqX, sqY);
         const hooked = claw.grabbedDoll === d && claw.tagHooked;
-        drawClothTag(ctx, d.radius * 0.62, -d.radius * 0.32, d.tagAngle, d.tagColor, hooked, Boolean(d.isVinyl)); d.tagAngle, d.tagColor, hooked, Boolean(d.isVinyl));
+        drawClothTag(ctx, d.radius * 0.62, -d.radius * 0.32, d.tagAngle, d.tagColor, hooked, Boolean(d.isVinyl));
         ctx.restore();
       }
 
@@ -3692,7 +3692,7 @@
         ctx.strokeStyle = '#f8fafc';
         ctx.lineWidth = 5;
         ctx.lineCap = 'round';
-        ctx.beginPath();x
+        ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.lineTo(dir * 13, 18);
         ctx.lineTo(dir * 3, 39);
